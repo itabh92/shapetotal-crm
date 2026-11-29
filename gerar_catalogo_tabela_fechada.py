@@ -10,6 +10,7 @@ import glob
 import json
 import os
 import shutil
+import subprocess
 from PIL import Image as PILImage
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT
@@ -47,7 +48,9 @@ TABELA_ITEMS = [
                 'nome': 'TG 60 MG (TIRZEPATIDA INDUFAR)',
                 'marca': 'INDUFAR PHARMA',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
-                'duracao': 'Até 6 meses de tratamento'
+                'duracao': 'Até 6 meses de tratamento',
+                'override_pix': 890,
+                'override_cartao': 990
             },
             {
                 'id_catalogo': 3207,
@@ -55,15 +58,21 @@ TABELA_ITEMS = [
                 'nome': 'TIRZEC 60 MG (4 VIAS)',
                 'marca': 'QUIMFA PHARMA',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
-                'duracao': 'Até 6 meses de tratamento'
+                'duracao': 'Até 6 meses de tratamento',
+                'override_pix': 850,
+                'override_cartao': 950
             },
             {
                 'id_catalogo': 2889,
                 'id_foto': 2889,
-                'nome': 'LIPOLESS 60 MG (4 VIAS)',
+                'nome': 'LIPOLESS 60 MG (4 VIAS) — PROMOÇÃO',
                 'marca': 'ETICOS LABS',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
-                'duracao': 'Até 6 meses de tratamento'
+                'duracao': 'Até 6 meses de tratamento',
+                'override_pix': 800,
+                'override_cartao': 900,
+                'parcelas': 12,
+                'tag_custom': "<font color='#dc2626'><b>🔥 PROMOÇÃO PRONTA ENTREGA · ATÉ 12x S/ JUROS</b></font>"
             },
             {
                 'id_catalogo': 2988,
@@ -171,7 +180,9 @@ TABELA_ITEMS = [
                 'nome': 'LIPOLAND 15 MG (AMPOLA AVULSA)',
                 'marca': 'LANDERLAN OFICIAL',
                 'apresentacao': '1 ampola liofilizada de 15 mg',
-                'duracao': 'Ideal para início de ciclo (3 a 6 semanas)'
+                'duracao': 'Ideal para início de ciclo (3 a 6 semanas)',
+                'override_pix': 250,
+                'override_cartao': 280
             },
             {
                 'id_catalogo': 9002,
@@ -179,7 +190,9 @@ TABELA_ITEMS = [
                 'nome': 'TIRZEC 15 MG (AMPOLA AVULSA)',
                 'marca': 'QUIMFA PHARMA',
                 'apresentacao': '1 ampola liofilizada de 15 mg',
-                'duracao': 'Dose individual lacrada'
+                'duracao': 'Dose individual lacrada',
+                'override_pix': 250,
+                'override_cartao': 280
             },
             {
                 'id_catalogo': 9003,
@@ -187,7 +200,9 @@ TABELA_ITEMS = [
                 'nome': 'TG 15 MG (AMPOLA AVULSA)',
                 'marca': 'INDUFAR PHARMA',
                 'apresentacao': '1 ampola liofilizada de 15 mg',
-                'duracao': 'Dose individual lacrada'
+                'duracao': 'Dose individual lacrada',
+                'override_pix': 270,
+                'override_cartao': 300
             },
             {
                 'id_catalogo': 9004,
@@ -195,7 +210,9 @@ TABELA_ITEMS = [
                 'nome': 'LIPOLESS 15 MG (AMPOLA AVULSA)',
                 'marca': 'ETICOS LABS',
                 'apresentacao': '1 ampola liofilizada de 15 mg',
-                'duracao': 'Dose individual lacrada'
+                'duracao': 'Dose individual lacrada',
+                'override_pix': 250,
+                'override_cartao': 280
             },
             {
                 'id_catalogo': 9007,
@@ -203,7 +220,9 @@ TABELA_ITEMS = [
                 'nome': 'TIRZEDRAL 15 MG (AMPOLA AVULSA)',
                 'marca': 'CATEDRAL LABS',
                 'apresentacao': '1 ampola liofilizada de 15 mg',
-                'duracao': 'Dose individual lacrada'
+                'duracao': 'Dose individual lacrada',
+                'override_pix': 250,
+                'override_cartao': 280
             }
         ]
     }
@@ -339,16 +358,17 @@ def main():
         for p in sec['produtos']:
             prod_raw = cat_by_id.get(int(p['id_catalogo']), {'id': p['id_catalogo'], 'precio': 0, 'categoria': 'emagrecedores'})
             pricing = compute_product_pricing(prod_raw, tier='auto', cfg=pricing_cfg)
-            pix = pricing['preco_pix']
-            cartao = pricing['preco_cartao']
-            parc = round(cartao / 12, 2) if cartao > 0 else 0
+            pix = p.get('override_pix', pricing['preco_pix'])
+            cartao = p.get('override_cartao', pricing['preco_cartao'])
+            parcelas = int(p.get('parcelas', 12) or 12)
+            parc = round(cartao / parcelas, 2) if cartao > 0 else 0
 
             nome = p['nome']
             marca = p['marca']
             apres = p['apresentacao']
             duracao = p['duracao']
 
-            tag_fixo = "<font color='#047857'><b>● TABELA SHAPE TOTAL</b></font>"
+            tag_fixo = p.get('tag_custom', "<font color='#047857'><b>● TABELA SHAPE TOTAL</b></font>")
                 
             details_cell = [
                 Paragraph(f"<b>{nome}</b>", prod_name_style),
@@ -368,7 +388,7 @@ def main():
                 Paragraph(f"<font size='7' color='#047857'>À VISTA NO PIX</font><br/><b>{str_pix}</b>", price_pix_style),
                 Spacer(1, 2),
                 Paragraph(f"<font size='7' color='#4338ca'>NO CARTÃO</font><br/><b>{str_cartao}</b>", price_cartao_style),
-                Paragraph(f"em até 12x de {str_parc} s/ juros", price_parc_style)
+                Paragraph(f"em até {parcelas}x de {str_parc} s/ juros", price_parc_style)
             ]
             
             img_element = get_product_image(p['id_foto'], max_w=85, max_h=85)
@@ -413,8 +433,234 @@ def main():
     
     shutil.copy2(PDF_CRM, PDF_DESKTOP)
     print(f"Copiado para Desktop: {PDF_DESKTOP}")
-    
+
+    gerar_pronta_entrega_bh(pricing_cfg, cat_by_id, styles, prod_name_style, prod_sub_style, price_pix_style, price_cartao_style, price_parc_style)
     return PDF_CRM
+
+
+def gerar_pronta_entrega_bh(pricing_cfg, cat_by_id, styles, prod_name_style, prod_sub_style, price_pix_style, price_cartao_style, price_parc_style):
+    """Gera o PDF exclusivo de Pronta Entrega BH somente com os itens em estoque."""
+    pe_filename = 'Catalogo_Pronta_Entrega_BH.pdf'
+    pe_crm = os.path.join(BASE_DIR, pe_filename)
+    pe_downloads = os.path.join(DOWNLOADS_DIR, pe_filename)
+    pe_desktop = os.path.join(DESKTOP_DIR, pe_filename)
+
+    secoes_pe = [
+        {
+            'secao_titulo': '⚡ PRONTA ENTREGA BH — LINHA 60 MG (4 VIAS)',
+            'secao_sub': 'Envio imediato ou retirada em Belo Horizonte · Lacrados de fábrica',
+            'secao_cor': '#064e3b',
+            'secao_bg': '#dcfce7',
+            'secao_border': '#86efac',
+            'produtos': [
+                {
+                    'id_catalogo': 2889,
+                    'id_foto': 2889,
+                    'nome': 'LIPOLESS 60 MG (4 VIAS) — PROMOÇÃO',
+                    'marca': 'ETICOS LABS',
+                    'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
+                    'duracao': 'Até 6 meses de tratamento',
+                    'override_pix': 800,
+                    'override_cartao': 900,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#dc2626'><b>🔥 PROMOÇÃO PRONTA ENTREGA · ATÉ 12x S/ JUROS</b></font>"
+                },
+                {
+                    'id_catalogo': 3207,
+                    'id_foto': 3207,
+                    'nome': 'TIRZEC 60 MG (4 VIAS)',
+                    'marca': 'QUIMFA PHARMA',
+                    'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
+                    'duracao': 'Até 6 meses de tratamento',
+                    'override_pix': 850,
+                    'override_cartao': 950,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#047857'><b>⚡ PRONTA ENTREGA BH · ATÉ 12x S/ JUROS</b></font>"
+                },
+                {
+                    'id_catalogo': 2848,
+                    'id_foto': 2848,
+                    'nome': 'TG 60 MG (TIRZEPATIDA INDUFAR)',
+                    'marca': 'INDUFAR PHARMA',
+                    'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
+                    'duracao': 'Até 6 meses de tratamento',
+                    'override_pix': 890,
+                    'override_cartao': 990,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#047857'><b>⚡ PRONTA ENTREGA BH · ATÉ 12x S/ JUROS</b></font>"
+                }
+            ]
+        },
+        {
+            'secao_titulo': '💉 AMPOLAS AVULSAS DE 15 MG — PRONTA ENTREGA BH',
+            'secao_sub': 'Dose individual lacrada para início de protocolo, adaptação ou reposição',
+            'secao_cor': '#1e3a8a',
+            'secao_bg': '#dbeafe',
+            'secao_border': '#93c5fd',
+            'produtos': [
+                {
+                    'id_catalogo': 9004,
+                    'id_foto': 2889,
+                    'nome': 'LIPOLESS 15 MG (AMPOLA AVULSA)',
+                    'marca': 'ETICOS LABS',
+                    'apresentacao': '1 ampola de 15 mg',
+                    'duracao': 'Dose individual lacrada',
+                    'override_pix': 250,
+                    'override_cartao': 280,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#1d4ed8'><b>⚡ PRONTA ENTREGA BH</b></font>"
+                },
+                {
+                    'id_catalogo': 9002,
+                    'id_foto': 3207,
+                    'nome': 'TIRZEC 15 MG (AMPOLA AVULSA)',
+                    'marca': 'QUIMFA PHARMA',
+                    'apresentacao': '1 ampola de 15 mg',
+                    'duracao': 'Dose individual lacrada',
+                    'override_pix': 250,
+                    'override_cartao': 280,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#1d4ed8'><b>⚡ PRONTA ENTREGA BH</b></font>"
+                },
+                {
+                    'id_catalogo': 9003,
+                    'id_foto': 2848,
+                    'nome': 'TG 15 MG (AMPOLA AVULSA)',
+                    'marca': 'INDUFAR PHARMA',
+                    'apresentacao': '1 ampola de 15 mg',
+                    'duracao': 'Dose individual lacrada',
+                    'override_pix': 270,
+                    'override_cartao': 300,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#1d4ed8'><b>⚡ PRONTA ENTREGA BH</b></font>"
+                }
+            ]
+        }
+    ]
+
+    doc = SimpleDocTemplate(pe_crm, pagesize=A4, leftMargin=26, rightMargin=26, topMargin=22, bottomMargin=22)
+    story = []
+
+    topbar_data = [[
+        Paragraph("<b>SHAPE TOTAL · PRONTA ENTREGA BH</b><br/><font size='8.5' color='#94a3b8'>TIRZEPATIDAS 60 MG (4 VIAS) &amp; AMPOLAS AVULSAS 15 MG</font>", ParagraphStyle('TopL2', fontName='Helvetica-Bold', fontSize=12, leading=15, textColor=colors.HexColor('#ffffff'))),
+        Paragraph("<b>⚡ ESTOQUE IMEDIATO</b><br/><font size='8' color='#34d399'>PIX com Desconto · Até 12x s/ juros</font>", ParagraphStyle('TopR2', fontName='Helvetica-Bold', fontSize=10.5, leading=13.5, textColor=colors.HexColor('#34d399'), alignment=TA_RIGHT))
+    ]]
+    t_topbar = Table(topbar_data, colWidths=[340, 203])
+    t_topbar.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#064e3b')),
+        ('TOPPADDING', (0,0), (-1,-1), 9),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 9),
+        ('LEFTPADDING', (0,0), (-1,-1), 12),
+        ('RIGHTPADDING', (0,0), (-1,-1), 12),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+    ]))
+    story.append(t_topbar)
+    story.append(Spacer(1, 8))
+
+    notice_data = [[
+        Paragraph("<b>Garantia Shape Total:</b> Produtos 100% originais, lacrados e armazenados em refrigeração adequada em Belo Horizonte. Pagamento seguro à vista no PIX ou no Cartão de Crédito em até <b>12x sem juros</b>.", ParagraphStyle('N2', fontName='Helvetica', fontSize=8.5, leading=11.5, textColor=colors.HexColor('#1e293b')))
+    ]]
+    t_notice = Table(notice_data, colWidths=[543])
+    t_notice.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f0fdf4')),
+        ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#86efac')),
+        ('TOPPADDING', (0,0), (-1,-1), 5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+        ('LEFTPADDING', (0,0), (-1,-1), 10),
+        ('RIGHTPADDING', (0,0), (-1,-1), 10),
+    ]))
+    story.append(t_notice)
+    story.append(Spacer(1, 10))
+
+    for sec in secoes_pe:
+        sec_bar = Table([[
+            Paragraph(f"<b>{sec['secao_titulo']}</b><br/><font size='7.5' color='{sec['secao_cor']}'>{sec['secao_sub']}</font>", ParagraphStyle('SecH2', fontName='Helvetica-Bold', fontSize=10.5, leading=13, textColor=colors.HexColor(sec['secao_cor'])))
+        ]], colWidths=[543])
+        sec_bar.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor(sec['secao_bg'])),
+            ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor(sec['secao_border'])),
+            ('TOPPADDING', (0,0), (-1,-1), 5),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+            ('LEFTPADDING', (0,0), (-1,-1), 10),
+        ]))
+        story.append(sec_bar)
+        story.append(Spacer(1, 4))
+
+        for p in sec['produtos']:
+            pix = p['override_pix']
+            cartao = p['override_cartao']
+            parcelas = int(p.get('parcelas', 12))
+            parc = round(cartao / parcelas, 2)
+            str_pix = f"R$ {pix:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+            str_cartao = f"R$ {cartao:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+            str_parc = f"R$ {parc:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+
+            details_cell = [
+                Paragraph(f"<b>{p['nome']}</b>", prod_name_style),
+                Spacer(1, 1.5),
+                Paragraph(f"<b>Marca:</b> {p['marca']} &nbsp;•&nbsp; <b>Formato:</b> {p['apresentacao']}", prod_sub_style),
+                Spacer(1, 1),
+                Paragraph(f"<b>Duração:</b> {p['duracao']}", prod_sub_style),
+                Spacer(1, 1),
+                Paragraph(p['tag_custom'], prod_sub_style)
+            ]
+            price_cell = [
+                Paragraph(f"<font size='7' color='#047857'>À VISTA NO PIX</font><br/><b>{str_pix}</b>", price_pix_style),
+                Spacer(1, 1.5),
+                Paragraph(f"<font size='7' color='#4338ca'>NO CARTÃO</font><br/><b>{str_cartao}</b>", price_cartao_style),
+                Paragraph(f"em até {parcelas}x de {str_parc} s/ juros", price_parc_style)
+            ]
+            img_element = get_product_image(p['id_foto'], max_w=72, max_h=72)
+            if not img_element:
+                img_element = Paragraph("<font size='8' color='#94a3b8'>[Foto Oficial]</font>", ParagraphStyle('NoImg2', alignment=TA_CENTER))
+
+            t_prod = Table([[img_element, details_cell, price_cell]], colWidths=[82, 318, 143])
+            t_prod.setStyle(TableStyle([
+                ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+                ('ALIGN', (0,0), (0,0), 'CENTER'),
+                ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#ffffff')),
+                ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#e2e8f0')),
+                ('TOPPADDING', (0,0), (-1,-1), 4),
+                ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+                ('LEFTPADDING', (0,0), (-1,-1), 6),
+                ('RIGHTPADDING', (0,0), (-1,-1), 6),
+            ]))
+            story.append(t_prod)
+            story.append(Spacer(1, 3.5))
+        story.append(Spacer(1, 6))
+
+    doc.build(story)
+    print(f"PDF Pronta Entrega BH gerado em: {pe_crm}")
+    for dest_dir in [DOWNLOADS_DIR, DESKTOP_DIR]:
+        for old_f in glob.glob(os.path.join(dest_dir, "*Pronta_Entrega*.pdf")):
+            try:
+                os.remove(old_f)
+            except Exception:
+                pass
+    shutil.copy2(pe_crm, pe_downloads)
+    shutil.copy2(pe_crm, pe_desktop)
+    print(f"Copiado para Downloads: {pe_downloads}")
+    print(f"Copiado para Desktop: {pe_desktop}")
+
+    # Gera versão JPG nítida (220 DPI) para postagem direta no WhatsApp / Grupo
+    jpg_base = os.path.join(BASE_DIR, 'Catalogo_Pronta_Entrega_BH')
+    jpg_crm = jpg_base + '.jpg'
+    try:
+        subprocess.run(
+            ['/opt/homebrew/bin/pdftoppm', '-jpeg', '-r', '220', '-singlefile', pe_crm, jpg_base],
+            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        )
+        for dest_dir in [DOWNLOADS_DIR, DESKTOP_DIR]:
+            for old_j in glob.glob(os.path.join(dest_dir, "*Pronta_Entrega*.jpg")):
+                try:
+                    os.remove(old_j)
+                except Exception:
+                    pass
+        shutil.copy2(jpg_crm, os.path.join(DOWNLOADS_DIR, 'Catalogo_Pronta_Entrega_BH.jpg'))
+        shutil.copy2(jpg_crm, os.path.join(DESKTOP_DIR, 'Catalogo_Pronta_Entrega_BH.jpg'))
+        print(f"JPG gerado em: {jpg_crm} (+ Downloads e Desktop)")
+    except Exception as exc:
+        print(f"Aviso: falha ao gerar JPG via pdftoppm: {exc}")
 
 if __name__ == '__main__':
     main()
