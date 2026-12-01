@@ -69,8 +69,8 @@ TABELA_ITEMS = [
                 'marca': 'ETICOS LABS',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                 'duracao': 'Até 6 meses de tratamento',
-                'override_pix': 830,
-                'override_cartao': 930,
+                'override_pix': 790,
+                'override_cartao': 890,
                 'parcelas': 12,
                 'tag_custom': "<font color='#dc2626'><b>🔥 PROMOÇÃO · FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
             },
@@ -472,8 +472,8 @@ def gerar_pronta_entrega_bh(pricing_cfg, cat_by_id, styles, prod_name_style, pro
                     'marca': 'ETICOS LABS',
                     'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                     'duracao': 'Até 6 meses de tratamento',
-                    'override_pix': 830,
-                    'override_cartao': 930,
+                    'override_pix': 790,
+                    'override_cartao': 890,
                     'parcelas': 12,
                     'tag_custom': "<font color='#dc2626'><b>🔥 PROMOÇÃO · FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
                 },
