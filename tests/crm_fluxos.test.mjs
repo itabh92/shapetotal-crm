@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import * as sorteioDom from '../dominio/sorteio.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -58,6 +59,7 @@ function createHarness({ confirmAnswer = true, promptAnswer = '0', initialState 
     window: {
       innerWidth: 1280,
       location: { hash: '', origin: 'http://localhost:8765', pathname: '/', search: '', href: '' },
+      CRM_DOMINIO: { ...sorteioDom },
       open() { return {}; },
       addEventListener() {}
     },
@@ -649,4 +651,25 @@ test('heurísticas de Nielsen: ajuda, limpar filtros, status dinâmico sem SKUs 
   assert.match(doc.getElementById('savedFiltersBar').innerHTML, /Limpar Filtros/);
   CRM.clearCatalogFilters();
   assert.equal(doc.getElementById('searchInput').value, '');
+});
+
+test('regressao: sorteioNatal persiste no localStorage apos saveState e sobrevive ao reload', () => {
+  const { CRM, doc, getState } = createHarness();
+  CRM.openSorteioNatalModal();
+  doc.getElementById('sorteioNome').value = 'Cliente Teste Sorteio';
+  doc.getElementById('sorteioTel').value = '31999998888';
+  doc.getElementById('sorteioTipo').value = 'caixa';
+  doc.getElementById('sorteioPago').checked = true;
+  CRM.emitirSorteioManual();
+
+  const saved = getState();
+  assert.ok(saved.sorteioNatal, 'sorteioNatal precisa estar no snapshot salvo');
+  assert.equal(saved.sorteioNatal.participantes.length, 1);
+  assert.equal(saved.sorteioNatal.numeros.length, 6);
+
+  // Simula F5 / reload com o mesmo localStorage
+  const reloaded = createHarness({ initialState: saved });
+  const savedAfter = reloaded.getState();
+  assert.equal(savedAfter.sorteioNatal.participantes.length, 1);
+  assert.equal(savedAfter.sorteioNatal.participantes[0].nome, 'Cliente Teste Sorteio');
 });

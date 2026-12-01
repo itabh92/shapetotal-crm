@@ -742,6 +742,7 @@
       despesas: state.despesas || [],
       pedidoFornecedorItens: state.pedidoFornecedorItens || [],
       telefoneFornecedor: state.telefoneFornecedor || '',
+      sorteioNatal: state.sorteioNatal || null,
       estoqueAtualizadoEm: state.estoqueAtualizadoEm || new Date().toISOString(),
       ultimaVerificacaoAlertas: state.ultimaVerificacaoAlertas || null
     };
