@@ -1172,6 +1172,7 @@
           <button class="btn" onclick="window.CRM.exportBackupFile()">💾 Exportar backup</button>
           <button class="btn" onclick="document.getElementById('backupFileInput').click()">📂 Restaurar de arquivo</button>
           <button class="btn" id="btnUndoImport" style="display:none; color:#fbbf24;" onclick="window.CRM.undoLastImport()">↩️ Desfazer última importação</button>
+          <button class="btn" style="color:#f87171; border-color:rgba(239,68,68,0.45);" onclick="window.CRM.zerarEstoqueEncomendasEVendas()">🧹 Zerar Estoque, Encomendas e Vendas</button>
         </div>
         <input id="backupFileInput" type="file" accept="application/json,.json" style="display:none;" onchange="window.CRM.importBackupFile(this)" />
       </div>

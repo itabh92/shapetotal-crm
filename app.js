@@ -5389,6 +5389,26 @@
       }
     },
 
+    zerarEstoqueEncomendasEVendas() {
+      if (!confirm('ATENÇÃO: isso vai ZERAR seu Estoque BH, todas as Encomendas/Trânsito e todo o Histórico de Vendas neste navegador para recomeçar do zero. Deseja continuar?')) {
+        return;
+      }
+      state.meuEstoque = {};
+      state.custosReais = {};
+      state.pedidosTransito = [];
+      state.encomendas = [];
+      state.vendas = [];
+      if (state.doseVialBalances && typeof state.doseVialBalances === 'object') {
+        state.doseVialBalances = {};
+      }
+      state.estoqueAtualizadoEm = new Date().toISOString();
+      saveState();
+      if (typeof syncDomainUI === 'function') syncDomainUI();
+      renderAll();
+      if (typeof closeSyncModal === 'function') closeSyncModal();
+      showToast('Estoque, encomendas e vendas zerados com sucesso!');
+    },
+
     exportSalesCSV() {
       const vendas = state.vendas || [];
       if (!vendas.length) {
