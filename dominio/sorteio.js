@@ -304,3 +304,44 @@ export function gerarMensagensCronogramaSorteio(sorteioState) {
     }
   ];
 }
+
+export function gerarFichaChecklistCliente() {
+  return [
+    '🎟️ *FICHA — SORTEIO NATAL PREMIADO (25/12)* 🎄',
+    'Preencha e me devolva aqui para eu gerar seus números da sorte:',
+    '',
+    'Nome completo: ',
+    'WhatsApp (com DDD): ',
+    'Compra: ',
+    'Indicado por (se houver): '
+  ].join('\n');
+}
+
+export function parseFichaClienteSorteio(texto) {
+  const raw = String(texto || '');
+  const getCampo = (re) => {
+    const m = raw.match(re);
+    return m ? m[1].trim() : '';
+  };
+  const nome = getCampo(/Nome(?:\s+completo)?\s*:\s*(.+)/i);
+  const telefone = normalizarTelefoneSorteio(getCampo(/(?:WhatsApp|Telefone|Tel|Celular)[^:]*:\s*(.+)/i));
+  const compraTxt = getCampo(/Compra\s*:\s*(.+)/i).toLowerCase();
+  const indBruto = getCampo(/Indicado\s+por[^:]*:\s*(.+)/i);
+
+  let tipo = 'caixa';
+  if (/combo|2\s*avuls|duas\s*avuls|490/.test(compraTxt)) tipo = 'combo2';
+  else if (/avuls|1\s*amp|250|270/.test(compraTxt)) tipo = 'avulso';
+  else if (/caixa|fechada|60\s*mg|790|880|920/.test(compraTxt)) tipo = 'caixa';
+
+  const indTel = normalizarTelefoneSorteio(indBruto);
+  const indNome = indBruto.replace(/\d{8,}/g, '').replace(/[()\-/]+/g, ' ').trim();
+  const vazioInd = /^(nao|não|nenhum|nenhuma|-|n\/a)$/i.test(indBruto.trim());
+
+  return {
+    nome,
+    telefone,
+    tipo,
+    indicadorNome: vazioInd ? '' : indNome,
+    indicadorTelefone: vazioInd ? '' : indTel
+  };
+}

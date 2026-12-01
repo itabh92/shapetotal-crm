@@ -7,7 +7,9 @@ import {
   gerarListaAnonimizadaGrupo,
   congelarListaSorteio,
   sortearGanhadorAuditavel,
-  gerarMensagensCronogramaSorteio
+  gerarMensagensCronogramaSorteio,
+  gerarFichaChecklistCliente,
+  parseFichaClienteSorteio
 } from '../dominio/sorteio.js';
 
 test('sorteio: bloqueia pagamento pendente e refCompra duplicada', () => {
@@ -123,4 +125,22 @@ test('sorteio: congelamento e sorteio deterministico auditavel', () => {
 
   const msgs = gerarMensagensCronogramaSorteio(st);
   assert.equal(msgs.length, 4);
+});
+
+test('sorteio: gera ficha checklist e faz parse de ficha preenchida pelo cliente', () => {
+  const ficha = gerarFichaChecklistCliente();
+  assert.equal(ficha.includes('Nome completo:'), true);
+  assert.equal(ficha.includes('WhatsApp'), true);
+
+  const parsed = parseFichaClienteSorteio(`
+    Nome completo: Junia Guimaraes
+    WhatsApp (com DDD): (31) 99988-7766
+    Compra: Combo 2 avulsas
+    Indicado por (se houver): Maria Silva 31988887777
+  `);
+  assert.equal(parsed.nome, 'Junia Guimaraes');
+  assert.equal(parsed.telefone, '31999887766');
+  assert.equal(parsed.tipo, 'combo2');
+  assert.equal(parsed.indicadorNome, 'Maria Silva');
+  assert.equal(parsed.indicadorTelefone, '31988887777');
 });

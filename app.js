@@ -5491,7 +5491,14 @@
         </div>
         ${resultadoHtml}
         <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:12px;">
-          <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:8px;">🎟️ Cadastrar Compra / Emitir Números</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <span style="font-size:12px;font-weight:800;color:#f8fafc;">🎟️ Cadastrar Compra / Emitir Números</span>
+            <button class="btn btn-xs btn-blue" onclick="window.CRM.copiarFichaClienteSorteio()">📋 Copiar Ficha p/ Cliente Preencher</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <textarea id="sorteioFichaPaste" class="search-input" rows="2" style="padding:6px 8px;font-size:11px;flex:1;" placeholder="Cole aqui a ficha preenchida pelo cliente no WhatsApp..."></textarea>
+            <button class="btn btn-xs" style="white-space:nowrap;" onclick="window.CRM.preencherFichaColadaSorteio()">📥 Preencher Campos</button>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
             <input id="sorteioNome" class="search-input" style="padding:7px 10px;font-size:12px;" placeholder="Nome completo do cliente" />
             <input id="sorteioTel" class="search-input" style="padding:7px 10px;font-size:12px;" placeholder="WhatsApp (chave única)" />
@@ -5607,6 +5614,31 @@
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txt).then(() => showToast('Lista anonimizada copiada para colar no grupo!'));
       }
+    },
+
+    copiarFichaClienteSorteio() {
+      const { dom } = this._getSorteioDom();
+      const txt = dom.gerarFichaChecklistCliente();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Ficha checklist copiada! Envie para o cliente preencher.'));
+      }
+    },
+
+    preencherFichaColadaSorteio() {
+      const { dom } = this._getSorteioDom();
+      const raw = (document.getElementById('sorteioFichaPaste') || {}).value || '';
+      if (!raw.trim()) {
+        showToast('Cole a ficha preenchida pelo cliente primeiro.');
+        return;
+      }
+      const parsed = dom.parseFichaClienteSorteio(raw);
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+      setVal('sorteioNome', parsed.nome);
+      setVal('sorteioTel', parsed.telefone);
+      setVal('sorteioTipo', parsed.tipo);
+      setVal('sorteioIndNome', parsed.indicadorNome);
+      setVal('sorteioIndTel', parsed.indicadorTelefone);
+      showToast('Campos preenchidos! Confira e clique em Emitir Números.');
     },
 
     copiarMensagemCronogramaSorteio(idx) {
