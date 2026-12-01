@@ -126,7 +126,8 @@
     custosReais: {}, // { [produtoId]: custoUnitRealBrl }
     despesas: [], // [{ id, data, categoria, descricao, valor, status, obs }]
     estoqueAtualizadoEm: new Date().toISOString(),
-    ultimaVerificacaoAlertas: null
+    ultimaVerificacaoAlertas: null,
+    sorteioNatal: null
   };
 
   let biUiState = {
@@ -326,6 +327,7 @@
         state.ultimaVerificacaoAlertas = parsed.ultimaVerificacaoAlertas || null;
         state.pedidoFornecedorItens = Array.isArray(parsed.pedidoFornecedorItens) ? parsed.pedidoFornecedorItens : [];
         state.telefoneFornecedor = parsed.telefoneFornecedor || '';
+        state.sorteioNatal = (parsed.sorteioNatal && typeof parsed.sorteioNatal === 'object') ? parsed.sorteioNatal : null;
         // Migração suave de encomendas antigas para o funil com etapa/próxima ação
         state.encomendas.forEach(e => {
           if (!e.etapa) {
@@ -402,6 +404,7 @@
       despesas: state.despesas || [],
       pedidoFornecedorItens: state.pedidoFornecedorItens || [],
       telefoneFornecedor: state.telefoneFornecedor || '',
+      sorteioNatal: state.sorteioNatal || null,
       estoqueAtualizadoEm: state.estoqueAtualizadoEm || new Date().toISOString()
     };
   }
@@ -5407,6 +5410,241 @@
       renderAll();
       if (typeof closeSyncModal === 'function') closeSyncModal();
       showToast('Estoque, encomendas e vendas zerados com sucesso!');
+    },
+
+    openSorteioNatalModal() {
+      const modal = document.getElementById('sorteioNatalModal');
+      if (!modal) return;
+      modal.classList.add('open');
+      this.renderSorteioNatalModal();
+    },
+
+    closeSorteioNatalModal() {
+      const modal = document.getElementById('sorteioNatalModal');
+      if (modal) modal.classList.remove('open');
+    },
+
+    _getSorteioDom() {
+      const dom = window.CRM_DOMINIO || {};
+      if (!state.sorteioNatal && typeof dom.criarEstadoInicialSorteio === 'function') {
+        state.sorteioNatal = dom.criarEstadoInicialSorteio();
+      }
+      return { dom, s: state.sorteioNatal };
+    },
+
+    renderSorteioNatalModal() {
+      const { dom, s } = this._getSorteioDom();
+      const body = document.getElementById('sorteioNatalBody');
+      if (!body || !s) return;
+
+      const ativos = (s.numeros || []).filter(n => n.ativo);
+      const parts = s.participantes || [];
+      const msgs = typeof dom.gerarMensagensCronogramaSorteio === 'function' ? dom.gerarMensagensCronogramaSorteio(s) : [];
+      const congelado = Boolean(s.congeladoEm);
+      const res = s.sorteioResultado;
+
+      const linhasPart = parts.map(p => {
+        const nums = ativos.filter(n => n.participanteId === p.id).map(n => `#${String(n.numero).padStart(3, '0')}`);
+        if (!nums.length) return '';
+        const telMask = p.telefone ? ` · ${escapeHtml(p.telefone)}` : '';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;font-size:12px;">
+          <div><b>${escapeHtml(p.nome)}</b><span style="color:#94a3b8;">${telMask}</span><div style="color:#34d399;font-size:11px;margin-top:2px;">${nums.length} núm(s): ${nums.join(', ')}</div></div>
+        </div>`;
+      }).filter(Boolean).join('') || '<div style="color:#94a3b8;font-size:12px;padding:8px;">Nenhum número emitido ainda.</div>';
+
+      const linhasEv = (s.eventos || []).slice().reverse().slice(0, 12).map(ev => {
+        const p = parts.find(x => x.id === ev.participanteId);
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid #1e293b;font-size:11px;${ev.estornado ? 'opacity:0.45;text-decoration:line-through;' : ''}">
+          <span><b>#${ev.seq}</b> ${escapeHtml(p ? p.nome : ev.participanteId)} · ${escapeHtml(ev.tipo)} (+${ev.qtdNumeros}) · ref ${escapeHtml(ev.refCompra)}</span>
+          ${(!ev.estornado && !congelado) ? `<button class="btn btn-xs" style="color:#f87171;" onclick="window.CRM.estornarSorteioEvento(${ev.seq})">Estornar</button>` : ''}
+        </div>`;
+      }).join('');
+
+      const cronoHtml = msgs.map((m, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:#0f172a;border:1px solid #1e293b;border-radius:6px;font-size:11px;">
+          <span><b>${escapeHtml(m.data)}</b> — ${escapeHtml(m.titulo)}</span>
+          <button class="btn btn-xs" onclick="window.CRM.copiarMensagemCronogramaSorteio(${idx})">📋 Copiar</button>
+        </div>
+      `).join('');
+
+      const resultadoHtml = res ? `
+        <div style="background:#052e16;border:1px solid #10b981;border-radius:10px;padding:12px;margin-bottom:12px;">
+          <div style="font-size:13px;font-weight:800;color:#34d399;">🏆 GANHADOR SORTEADO: #${String(res.numeroSorteado).padStart(3, '0')} — ${escapeHtml(res.nomeCompleto)}</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">Tel: ${escapeHtml(res.telefone || 'N/I')} · Hash lista: <code>${escapeHtml(res.hashLista || '')}</code> · Seed: <code>${escapeHtml(res.seed || '')}</code></div>
+        </div>
+      ` : '';
+
+      body.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:8px;text-align:center;">
+            <div style="font-size:11px;color:#94a3b8;">Participantes</div>
+            <div style="font-size:18px;font-weight:800;color:#f8fafc;">${parts.length}</div>
+          </div>
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:8px;text-align:center;">
+            <div style="font-size:11px;color:#94a3b8;">Números Ativos</div>
+            <div style="font-size:18px;font-weight:800;color:#34d399;">${ativos.length}</div>
+          </div>
+          <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:8px;text-align:center;">
+            <div style="font-size:11px;color:#94a3b8;">Status Lista</div>
+            <div style="font-size:13px;font-weight:800;color:${congelado ? '#fbbf24' : '#38bdf8'};margin-top:3px;">${congelado ? '🔒 Congelada' : '🟢 Aberta'}</div>
+          </div>
+        </div>
+        ${resultadoHtml}
+        <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:12px;">
+          <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:8px;">🎟️ Cadastrar Compra / Emitir Números</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <input id="sorteioNome" class="search-input" style="padding:7px 10px;font-size:12px;" placeholder="Nome completo do cliente" />
+            <input id="sorteioTel" class="search-input" style="padding:7px 10px;font-size:12px;" placeholder="WhatsApp (chave única)" />
+            <select id="sorteioTipo" class="search-input" style="padding:7px 10px;font-size:12px;">
+              <option value="avulso">1 Ampola Avulsa (+1 número)</option>
+              <option value="combo2">Combo 2 Avulsas R$ 490 (+3 números)</option>
+              <option value="caixa" selected>Caixa Fechada 60 mg (+6 números)</option>
+            </select>
+            <input id="sorteioRef" class="search-input" style="padding:7px 10px;font-size:12px;" placeholder="Ref / ID PIX (opcional)" />
+            <input id="sorteioIndNome" class="search-input" style="padding:7px 10px;font-size:12px;" placeholder="Indicado por: Nome (opcional, +2)" />
+            <input id="sorteioIndTel" class="search-input" style="padding:7px 10px;font-size:12px;" placeholder="Indicado por: WhatsApp (opcional)" />
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:12px;color:#cbd5e1;display:flex;align-items:center;gap:6px;">
+              <input id="sorteioPago" type="checkbox" checked /> Pagamento confirmado (PIX/Cartão)
+            </label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-xs" onclick="window.CRM.importarVendasDezembroSorteio()">⚡ Importar Vendas Pagas (Dez)</button>
+              <button class="btn btn-xs btn-primary" onclick="window.CRM.emitirSorteioManual()">🎟️ Emitir Números</button>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="btn btn-xs btn-blue" onclick="window.CRM.copiarListaSorteioGrupo()">📋 Copiar Lista Anonimizada (Grupo)</button>
+          <button class="btn btn-xs" style="border-color:#f59e0b;color:#fbbf24;" onclick="window.CRM.congelarSorteioNatal()">🔒 Congelar Lista (24/12)</button>
+          <button class="btn btn-xs" style="background:#047857;color:#fff;font-weight:800;" onclick="window.CRM.sortearGanhadorNatal()">🎲 Sortear Ganhador (Auditável)</button>
+        </div>
+        <div style="margin-bottom:12px;">
+          <div style="font-size:12px;font-weight:800;color:#cbd5e1;margin-bottom:6px;">📣 Mensagens Prontas do Cronograma</div>
+          <div style="display:flex;flex-direction:column;gap:4px;">${cronoHtml}</div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <div style="font-size:12px;font-weight:800;color:#cbd5e1;margin-bottom:6px;">👥 Participantes e Números Ativos</div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:170px;overflow:auto;">${linhasPart}</div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:800;color:#cbd5e1;margin-bottom:4px;">📜 Últimos Lançamentos</div>
+          <div style="max-height:120px;overflow:auto;background:#0b1120;border:1px solid #1e293b;border-radius:8px;">${linhasEv || '<div style="padding:8px;color:#94a3b8;font-size:11px;">Sem eventos.</div>'}</div>
+        </div>
+      `;
+    },
+
+    emitirSorteioManual() {
+      const { dom, s } = this._getSorteioDom();
+      const nome = (document.getElementById('sorteioNome') || {}).value || '';
+      const telefone = (document.getElementById('sorteioTel') || {}).value || '';
+      const tipo = (document.getElementById('sorteioTipo') || {}).value || 'caixa';
+      const refCompra = (document.getElementById('sorteioRef') || {}).value || '';
+      const indicadorNome = (document.getElementById('sorteioIndNome') || {}).value || '';
+      const indicadorTelefone = (document.getElementById('sorteioIndTel') || {}).value || '';
+      const pagamentoConfirmado = Boolean((document.getElementById('sorteioPago') || {}).checked);
+      const res = dom.emitirNumerosSorteio(s, { nome, telefone, tipo, refCompra, pagamentoConfirmado, indicadorNome, indicadorTelefone });
+      if (!res.ok) {
+        const mapa = {
+          PAGAMENTO_PENDENTE: 'Confirme o pagamento antes de emitir os números.',
+          PARTICIPANTE_INVALIDO: 'Informe o nome ou WhatsApp do cliente.',
+          REF_DUPLICADA: 'Essa referência/PIX já gerou números.',
+          LISTA_CONGELADA: 'A lista já foi congelada para o sorteio.'
+        };
+        showToast(mapa[res.erro] || 'Não foi possível emitir.');
+        return;
+      }
+      state.sorteioNatal = res.state;
+      saveState();
+      this.renderSorteioNatalModal();
+      showToast(`Emitidos ${res.numerosGerados.length} número(s) para ${res.participante.nome}!`);
+    },
+
+    importarVendasDezembroSorteio() {
+      const { dom, s } = this._getSorteioDom();
+      let cur = s;
+      let count = 0;
+      (state.vendas || []).forEach(v => {
+        if (v.estornada || v.statusPagamento === 'pendente') return;
+        const dt = String(v.data || '');
+        if (!dt.startsWith('2026-12')) return;
+        const tot = Number(v.valorTotal || 0);
+        const tipo = tot >= 700 ? 'caixa' : (tot >= 450 ? 'combo2' : 'avulso');
+        const res = dom.emitirNumerosSorteio(cur, {
+          nome: v.cliente || 'Cliente',
+          telefone: v.telefone || '',
+          tipo,
+          refCompra: `VENDA-${v.id}`,
+          pagamentoConfirmado: true
+        });
+        if (res.ok) {
+          cur = res.state;
+          count++;
+        }
+      });
+      state.sorteioNatal = cur;
+      saveState();
+      this.renderSorteioNatalModal();
+      showToast(count ? `${count} venda(s) de dezembro importadas para o sorteio!` : 'Nenhuma venda nova de dezembro para importar.');
+    },
+
+    estornarSorteioEvento(seq) {
+      const { dom, s } = this._getSorteioDom();
+      const res = dom.estornarEventoSorteio(s, seq);
+      if (!res.ok) {
+        showToast('Não foi possível estornar.');
+        return;
+      }
+      state.sorteioNatal = res.state;
+      saveState();
+      this.renderSorteioNatalModal();
+      showToast(`Lançamento #${seq} estornado.`);
+    },
+
+    copiarListaSorteioGrupo() {
+      const { dom, s } = this._getSorteioDom();
+      const txt = dom.gerarListaAnonimizadaGrupo(s);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Lista anonimizada copiada para colar no grupo!'));
+      }
+    },
+
+    copiarMensagemCronogramaSorteio(idx) {
+      const { dom, s } = this._getSorteioDom();
+      const msgs = dom.gerarMensagensCronogramaSorteio(s);
+      const item = msgs[idx];
+      if (!item) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(item.texto).then(() => showToast(`Mensagem (${item.data}) copiada!`));
+      }
+    },
+
+    congelarSorteioNatal() {
+      if (!confirm('Congelar a lista trava novos números e gera o código de auditoria para postar no grupo antes do sorteio. Continuar?')) return;
+      const { dom, s } = this._getSorteioDom();
+      const res = dom.congelarListaSorteio(s);
+      if (!res.ok) {
+        showToast('Lista vazia — emita números antes de congelar.');
+        return;
+      }
+      state.sorteioNatal = res.state;
+      saveState();
+      this.renderSorteioNatalModal();
+      showToast(`Lista congelada! Hash: ${res.hash.slice(0, 12)}...`);
+    },
+
+    sortearGanhadorNatal() {
+      const { dom, s } = this._getSorteioDom();
+      const seedRandom = Array.from({ length: 8 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
+      const res = dom.sortearGanhadorAuditavel(s, seedRandom);
+      if (!res.ok) {
+        showToast('Lista vazia — não há números ativos para sortear.');
+        return;
+      }
+      state.sorteioNatal = res.state;
+      saveState();
+      this.renderSorteioNatalModal();
+      showToast(`🏆 Sorteado #${String(res.resultado.numeroSorteado).padStart(3, '0')} — ${res.resultado.nomeCompleto}!`);
     },
 
     exportSalesCSV() {

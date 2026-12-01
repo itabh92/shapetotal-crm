@@ -96,6 +96,7 @@
             <button class="btn btn-xs internal-only" style="background:#0c4a6e; border:1px solid #0284c7; color:#bae6fd; font-weight:800;" onclick="window.CRM.openListaDoDiaModal()" title="Ações vencidas, para hoje, reservas e avisos">📋 Lista do Dia (<span id="countListaDiaBadge">0</span>)</button>
             <button class="btn btn-xs internal-only" style="background:#047857; color:#ffffff; font-weight:800; border:1px solid #10b981;" onclick="window.CRM.gerarPedidoFornecedorDasEncomendas()" title="Gerar pedido consolidado ao fornecedor a partir das encomendas pendentes">🇵🇾 Pedido Fornecedor</button>
             <button class="btn btn-xs internal-only" style="background:#1e1b4b; border:1px solid #6366f1; color:#c7d2fe; font-weight:800;" onclick="window.CRM.openPaineisComerciaisModal()" title="Top 10 mais vendidos, produtos parados e estoque crítico">📊 Painéis Comerciais</button>
+            <button class="btn btn-xs internal-only" style="background:#7f1d1d; border:1px solid #f59e0b; color:#fef3c7; font-weight:800;" onclick="window.CRM.openSorteioNatalModal()" title="Gerenciar sorteio de Natal do grupo VIP (25/12)">🎄 Sorteio Natal</button>
             <button class="btn btn-xs internal-only" style="background:#7c3aed; color:#ffffff; font-weight:800;" onclick="window.CRM.openNewProductModal()" title="Cadastrar produto local">➕ Produto</button>
             <button class="btn btn-xs internal-only" style="background:#0284c7; color:#ffffff; font-weight:800; border:1px solid #38bdf8;" onclick="window.CRM.openSyncModal()" title="Sincronizar ou exportar backup entre celular e computador">☁️ Sincronizar</button>
             <button id="btnViewMode" class="btn btn-xs" title="Alternar entre cards da loja e tabela executiva">📊 Ver Planilha</button>
@@ -1535,6 +1536,20 @@
           <div>Os dados ficam salvos localmente no aparelho (PWA offline). Ao trocar de aparelho, use <b>☁️ Sincronizar</b> para gerar link ou QR Code e unir vendas, despesas e estoque sem perda.</div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Sorteio de Natal (25/12) -->
+  <div id="sorteioNatalModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:760px;">
+      <div class="modal-header">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:#fef3c7;">🎄 Sorteio de Natal — Lipoless 60 mg (25/12)</div>
+          <div style="font-size:11px;color:#94a3b8;">Grupo VIP: 💎 Disponibilidade Exclusiva ⭐ · Emissão auditável após pagamento confirmado</div>
+        </div>
+        <button class="modal-close" onclick="window.CRM.closeSorteioNatalModal()">✕</button>
+      </div>
+      <div id="sorteioNatalBody" style="max-height:76vh;overflow:auto;padding-right:4px;"></div>
     </div>
   </div>
 
