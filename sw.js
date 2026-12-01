@@ -1,29 +1,30 @@
 // Shape Total CRM - Service Worker PWA Offline
 // Estratégia Network-First: busca a versão mais recente na rede e faz fallback instantâneo para cache offline.
 
-const CACHE_NAME = 'shapetotal-crm-v20261127_2005';
+const CACHE_NAME = 'shapetotal-crm-v20261201_1918';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=20261127_2005',
+  './styles.css?v=20261201_1918',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './dominio/index.js?v=20261127_2005',
+  './dominio/index.js?v=20261201_1918',
   './dominio/dinheiro.js',
   './dominio/hlc.js',
   './dominio/custo.js',
   './dominio/lotes.js',
   './dominio/estoque.js',
-  './store/index.js?v=20261127_2005',
+  './dominio/sorteio.js',
+  './store/index.js?v=20261201_1918',
   './store/db.js',
   './store/reducers.js',
   './store/migracao.js',
-  './pricing_config.js?v=20261127_2005',
-  './dados_catalogo.js?v=20261127_2005',
-  './bi_engine.js?v=20261127_2005',
-  './app.js?v=20261127_2005'
+  './pricing_config.js?v=20261201_1918',
+  './dados_catalogo.js?v=20261201_1918',
+  './bi_engine.js?v=20261201_1918',
+  './app.js?v=20261201_1918'
 ];
 
 self.addEventListener('install', event => {
