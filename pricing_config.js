@@ -1,12 +1,27 @@
 // Arquivo gerado automaticamente a partir de pricing_config.json.
 // Nao edite manualmente sem atualizar pricing_config.json.
 window.SHAPETOTAL_PRICING_CONFIG = {
-  "version": "2026-11-19-v1",
-  "updatedAt": "2026-11-30",
-  "currencyNote": "Custo fixo = USD site * cotacao * (1 + fretePct / 100). Frete fixo 30%; cartao 12x s/ juros usa 12.012% (simulacao R$ 1.000 -> R$ 1.120,12 = 12x R$ 93,34) garantindo liquido >= PIX.",
+  "version": "2026-12-01-v3-frete-gratis-dolar-live",
+  "updatedAt": "2026-12-01",
+  "currencyNote": "Custo fixo = USD site * cotacao live do dia * (1 + fretePct/100). Itens >= R$ 450 embutem +R$ 30 (Frete Gratis BH). Cartao 12x s/ juros usa +12.012% garantindo liquido >= PIX.",
   "cotacao": 5.72,
+  "cotacaoApiLive": 5.72,
   "fretePct": 30,
   "taxaCartaoPct": 12.012,
+  "fxProtection": {
+    "enabled": false,
+    "protectedRate": 6.0,
+    "bandMin": 5.45,
+    "bandMax": 6.15
+  },
+  "localDelivery": {
+    "enabled": true,
+    "includedFeeBrl": 30,
+    "freeShippingThresholdBrl": 450,
+    "flatFeeBelowThresholdBh": 15,
+    "flatFeeBelowThresholdRmbh": 25,
+    "pickupDiscountBrl": 30
+  },
   "defaultTier": "auto",
   "minValidUsd": 0.05,
   "cardInstallments": {

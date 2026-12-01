@@ -186,6 +186,8 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
             'parcela_12x': 0.0,
             'liquido_12x': 0.0,
             'lucro_pix': 0.0,
+            'frete_embutido': 0,
+            'frete_gratis_incluso': False,
             'has_price_issue': True,
         }
 
@@ -199,12 +201,25 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
         effective_tier, tier_reason = resolve_strategic_tier(product, custo, gkey, cfg)
 
     if effective_tier == 'min':
-        preco_pix = preco_min
+        preco_pix_base = preco_min
     elif effective_tier == 'max':
-        preco_pix = preco_max
+        preco_pix_base = preco_max
     else:
         effective_tier = 'rec'
-        preco_pix = preco_rec
+        preco_pix_base = preco_rec
+
+    local_delivery = cfg.get('localDelivery') or {}
+    ld_enabled = bool(local_delivery.get('enabled', False))
+    ld_threshold = float(local_delivery.get('freeShippingThresholdBrl', 450))
+    ld_fee = int(local_delivery.get('includedFeeBrl', 30))
+    if ld_enabled and preco_pix_base >= ld_threshold:
+        frete_embutido = ld_fee
+        frete_gratis_incluso = True
+        preco_pix = round_retail_brl(preco_pix_base + frete_embutido, cfg)
+    else:
+        frete_embutido = 0
+        frete_gratis_incluso = False
+        preco_pix = preco_pix_base
 
     preco_cartao = round_retail_brl(preco_pix * (1.0 + cartao_pct / 100.0), cfg)
     liquido_12x = round(preco_cartao / (1.0 + cartao_pct / 100.0), 2) if preco_cartao > 0 else 0.0
@@ -223,11 +238,14 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
         'preco_min': preco_min,
         'preco_rec': preco_rec,
         'preco_max': preco_max,
+        'preco_pix_base': preco_pix_base,
+        'frete_embutido': frete_embutido,
+        'frete_gratis_incluso': frete_gratis_incluso,
         'preco_pix': preco_pix,
         'preco_cartao': preco_cartao,
         'parcela_12x': parcela_12x,
         'liquido_12x': liquido_12x,
-        'lucro_pix': round(preco_pix - custo, 2),
+        'lucro_pix': round(preco_pix - custo - frete_embutido, 2),
         'has_price_issue': False,
     }
 

@@ -43,7 +43,7 @@ COLECOES_CONFIG = {
         'brand_bar_border': '#86efac',
         'brand_bar_text': '#065f46',
         'price_pix_color': '#047857',
-        'garantia_texto': 'Garantia Shape Total: Triplos e duplos agonistas GLP-1/GIP/Glucagon autênticos, termogênicos e lipolíticos formulados para máxima queima de gordura e definição corporal. Pagamento seguro à vista no PIX com margem tabelada ou Cartão de Crédito em até 12x sem juros.'
+        'garantia_texto': 'Garantia Shape Total: Triplos e duplos agonistas GLP-1/GIP/Glucagon autênticos, termogênicos e lipolíticos. FRETE GRÁTIS em BH e região nos pedidos a partir de R$ 450 (abaixo: frete fixo R$ 15 BH). PIX à vista ou Cartão em até 12x sem juros.'
     },
     '2_anabolizantes': {
         'id': '2_anabolizantes',
@@ -56,7 +56,7 @@ COLECOES_CONFIG = {
         'brand_bar_border': '#fcd34d',
         'brand_bar_text': '#78350f',
         'price_pix_color': '#b45309',
-        'garantia_texto': 'Garantia Shape Total: Esteroides injetáveis e orais 100% originais com QR Code de autenticidade, SARMs purificados e protetores pós-ciclo (TPC). Pagamento à vista no PIX ou Cartão de Crédito parcelado em até 12x sem juros.'
+        'garantia_texto': 'Garantia Shape Total: Esteroides injetáveis e orais 100% originais com QR Code de autenticidade, SARMs e TPC. FRETE GRÁTIS em BH e região nos pedidos a partir de R$ 450 (abaixo: frete fixo R$ 15 BH). PIX à vista ou Cartão em até 12x sem juros.'
     },
     '3_hgh_peptideos': {
         'id': '3_hgh_peptideos',
@@ -69,7 +69,7 @@ COLECOES_CONFIG = {
         'brand_bar_border': '#7dd3fc',
         'brand_bar_text': '#0369a1',
         'price_pix_color': '#0284c7',
-        'garantia_texto': 'Garantia Shape Total Biotech: Somatropina autêntica e peptídeos liofilizados com certificação de pureza analítica 99.5%+. Suporte celular, regeneração de ligamentos e anti-aging. Pagamento à vista no PIX ou Cartão de Crédito em até 12x sem juros.'
+        'garantia_texto': 'Garantia Shape Total Biotech: Somatropina autêntica e peptídeos liofilizados de alta pureza. FRETE GRÁTIS em BH e região nos pedidos a partir de R$ 450 (abaixo: frete fixo R$ 15 BH). PIX à vista ou Cartão em até 12x sem juros.'
     },
     '4_estetica': {
         'id': '4_estetica',
@@ -82,7 +82,7 @@ COLECOES_CONFIG = {
         'brand_bar_border': '#fbcfe8',
         'brand_bar_text': '#9d174d',
         'price_pix_color': '#be185d',
-        'garantia_texto': 'Garantia Shape Total Estética: Produtos médicos originais para harmonização facial e corporal de distribuidores oficiais. Cadeia de frio e lote rastreável. Pagamento à vista no PIX ou Cartão em até 12x sem juros.'
+        'garantia_texto': 'Garantia Shape Total Estética: Produtos médicos originais com cadeia de frio e lote rastreável. FRETE GRÁTIS em BH e região nos pedidos a partir de R$ 450 (abaixo: frete fixo R$ 15 BH). PIX à vista ou Cartão em até 12x sem juros.'
     },
     '5_saude_mental_suporte': {
         'id': '5_saude_mental_suporte',
@@ -95,7 +95,7 @@ COLECOES_CONFIG = {
         'brand_bar_border': '#c7d2fe',
         'brand_bar_text': '#3730a3',
         'price_pix_color': '#4338ca',
-        'garantia_texto': 'Garantia Shape Total Saúde: Nootrópicos de alta performance para foco e produtividade, potencializadores de vigor e diluentes estéreis. Pagamento à vista no PIX ou Cartão parcelado em até 12x sem juros.'
+        'garantia_texto': 'Garantia Shape Total Saúde: Nootrópicos de alta performance, potencializadores e diluentes estéreis. FRETE GRÁTIS em BH e região nos pedidos a partir de R$ 450 (abaixo: frete fixo R$ 15 BH). PIX à vista ou Cartão em até 12x sem juros.'
     }
 }
 

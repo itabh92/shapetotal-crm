@@ -31,7 +31,7 @@ echo "[$(date '+%Y-%m-%d %H:%M:%S')] Iniciando rotina diária 11h00 ShapeTotal C
 # 1. Sincronizar API shapetotal.com (produtos, dólar, promoções e atualização de fotos)
 /usr/bin/python3 "$CRM_DIR/atualizar_site.py" --refresh-fotos >> "$LOG_FILE" 2>&1
 
-# 1.1 Sincronizar cotação live da API para pricing_config.json e pricing_config.js
+# 1.1 Sincronizar cotação live da API respeitando trava cambial (fxProtection)
 /usr/bin/python3 - << 'PYEOF' >> "$LOG_FILE" 2>&1
 import json
 from datetime import datetime
@@ -42,14 +42,24 @@ with open('/Users/italosouza/Medicamentos/ShapeTotalCRM/catalogo_dados.json', en
 cot_api = float(cat.get('cotizacion') or 0)
 if cot_api > 0:
     cfg = load_pricing_config()
-    if abs(float(cfg.get('cotacao', 0)) - cot_api) > 1e-4:
-        cfg['cotacao'] = round(cot_api, 4)
-        cfg['updatedAt'] = datetime.now().strftime('%Y-%m-%d')
-        with open(CONFIG_JSON_PATH, 'w', encoding='utf-8') as fc:
-            json.dump(cfg, fc, ensure_ascii=False, indent=2)
-            fc.write('\n')
-        write_pricing_config_js(cfg)
-        print(f"pricing_config sincronizado para dólar R$ {cfg['cotacao']:.2f}")
+    fx = cfg.get('fxProtection') or {}
+    cfg['cotacaoApiLive'] = round(cot_api, 4)
+    if fx.get('enabled'):
+        band_min = float(fx.get('bandMin', 5.45))
+        band_max = float(fx.get('bandMax', 6.15))
+        protected = float(fx.get('protectedRate', 6.0))
+        target_cot = round(cot_api, 4) if (cot_api < band_min or cot_api > band_max) else protected
+        status_fx = "FORA DA FAIXA (atualizado)" if target_cot != protected else f"trava ativa R$ {protected:.2f} (API R$ {cot_api:.2f})"
+    else:
+        target_cot = round(cot_api, 4)
+        status_fx = f"live R$ {target_cot:.2f}"
+    cfg['cotacao'] = target_cot
+    cfg['updatedAt'] = datetime.now().strftime('%Y-%m-%d')
+    with open(CONFIG_JSON_PATH, 'w', encoding='utf-8') as fc:
+        json.dump(cfg, fc, ensure_ascii=False, indent=2)
+        fc.write('\n')
+    write_pricing_config_js(cfg)
+    print(f"pricing_config sincronizado: dólar R$ {cfg['cotacao']:.2f} ({status_fx})")
 PYEOF
 
 # 2. Regenerar os 5 catálogos oficiais + Tabela Fechada Tirzepatidas (CRM, Downloads e Desktop)

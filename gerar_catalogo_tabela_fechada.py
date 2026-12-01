@@ -49,8 +49,8 @@ TABELA_ITEMS = [
                 'marca': 'INDUFAR PHARMA',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                 'duracao': 'Até 6 meses de tratamento',
-                'override_pix': 890,
-                'override_cartao': 990
+                'override_pix': 920,
+                'override_cartao': 1030
             },
             {
                 'id_catalogo': 3207,
@@ -59,8 +59,8 @@ TABELA_ITEMS = [
                 'marca': 'QUIMFA PHARMA',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                 'duracao': 'Até 6 meses de tratamento',
-                'override_pix': 850,
-                'override_cartao': 950
+                'override_pix': 880,
+                'override_cartao': 990
             },
             {
                 'id_catalogo': 2889,
@@ -69,10 +69,10 @@ TABELA_ITEMS = [
                 'marca': 'ETICOS LABS',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                 'duracao': 'Até 6 meses de tratamento',
-                'override_pix': 800,
-                'override_cartao': 900,
+                'override_pix': 830,
+                'override_cartao': 930,
                 'parcelas': 12,
-                'tag_custom': "<font color='#dc2626'><b>🔥 PROMOÇÃO PRONTA ENTREGA · ATÉ 12x S/ JUROS</b></font>"
+                'tag_custom': "<font color='#dc2626'><b>🔥 PROMOÇÃO · FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
             },
             {
                 'id_catalogo': 2988,
@@ -447,12 +447,24 @@ def gerar_pronta_entrega_bh(pricing_cfg, cat_by_id, styles, prod_name_style, pro
 
     secoes_pe = [
         {
-            'secao_titulo': '⚡ PRONTA ENTREGA BH — LINHA 60 MG (4 VIAS)',
-            'secao_sub': 'Envio imediato ou retirada em Belo Horizonte · Lacrados de fábrica',
+            'secao_titulo': '⚡ PRONTA ENTREGA BH — CAIXAS 60 MG (FRETE GRÁTIS BH)',
+            'secao_sub': 'Entrega grátis em BH e região inclusa · Retirada no local com R$ 30 OFF · Lacrados de fábrica',
             'secao_cor': '#064e3b',
             'secao_bg': '#dcfce7',
             'secao_border': '#86efac',
             'produtos': [
+                {
+                    'id_catalogo': 3072,
+                    'id_foto': 3072,
+                    'nome': 'LIPOLAND MULTIDOSE 15 MG (60 MG)',
+                    'marca': 'LANDERLAN GOLD SERIES',
+                    'apresentacao': '1 frasco multidose 2 ml (4 doses de 15 mg)',
+                    'duracao': 'Até 6 meses de tratamento',
+                    'override_pix': 780,
+                    'override_cartao': 880,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#047857'><b>🚚 FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
+                },
                 {
                     'id_catalogo': 2889,
                     'id_foto': 2889,
@@ -460,10 +472,10 @@ def gerar_pronta_entrega_bh(pricing_cfg, cat_by_id, styles, prod_name_style, pro
                     'marca': 'ETICOS LABS',
                     'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                     'duracao': 'Até 6 meses de tratamento',
-                    'override_pix': 800,
-                    'override_cartao': 900,
+                    'override_pix': 830,
+                    'override_cartao': 930,
                     'parcelas': 12,
-                    'tag_custom': "<font color='#dc2626'><b>🔥 PROMOÇÃO PRONTA ENTREGA · ATÉ 12x S/ JUROS</b></font>"
+                    'tag_custom': "<font color='#dc2626'><b>🔥 PROMOÇÃO · FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
                 },
                 {
                     'id_catalogo': 3207,
@@ -472,10 +484,46 @@ def gerar_pronta_entrega_bh(pricing_cfg, cat_by_id, styles, prod_name_style, pro
                     'marca': 'QUIMFA PHARMA',
                     'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                     'duracao': 'Até 6 meses de tratamento',
-                    'override_pix': 850,
-                    'override_cartao': 950,
+                    'override_pix': 880,
+                    'override_cartao': 990,
                     'parcelas': 12,
-                    'tag_custom': "<font color='#047857'><b>⚡ PRONTA ENTREGA BH · ATÉ 12x S/ JUROS</b></font>"
+                    'tag_custom': "<font color='#047857'><b>🚚 FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
+                },
+                {
+                    'id_catalogo': 2988,
+                    'id_foto': 2988,
+                    'nome': 'LIPOLAND 60 MG (4 VIAS)',
+                    'marca': 'LANDERLAN GOLD SERIES',
+                    'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
+                    'duracao': 'Até 6 meses de tratamento',
+                    'override_pix': 880,
+                    'override_cartao': 990,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#047857'><b>🚚 FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
+                },
+                {
+                    'id_catalogo': 3392,
+                    'id_foto': 3392,
+                    'nome': 'TIRZEGEN 60 MG (4 VIAS)',
+                    'marca': 'OXYGEN KW PHARMA',
+                    'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
+                    'duracao': 'Até 6 meses de tratamento',
+                    'override_pix': 900,
+                    'override_cartao': 1010,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#047857'><b>🚚 FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
+                },
+                {
+                    'id_catalogo': 3308,
+                    'id_foto': 3308,
+                    'nome': 'T36 15 MD (MULTIDOSE 60 MG)',
+                    'marca': 'LABORATORIOS CATEDRAL',
+                    'apresentacao': '1 frasco multidose 2,4 ml (60 mg total)',
+                    'duracao': 'Até 6 meses de tratamento',
+                    'override_pix': 920,
+                    'override_cartao': 1030,
+                    'parcelas': 12,
+                    'tag_custom': "<font color='#047857'><b>🚚 FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
                 },
                 {
                     'id_catalogo': 2848,
@@ -484,16 +532,16 @@ def gerar_pronta_entrega_bh(pricing_cfg, cat_by_id, styles, prod_name_style, pro
                     'marca': 'INDUFAR PHARMA',
                     'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                     'duracao': 'Até 6 meses de tratamento',
-                    'override_pix': 890,
-                    'override_cartao': 990,
+                    'override_pix': 920,
+                    'override_cartao': 1030,
                     'parcelas': 12,
-                    'tag_custom': "<font color='#047857'><b>⚡ PRONTA ENTREGA BH · ATÉ 12x S/ JUROS</b></font>"
+                    'tag_custom': "<font color='#047857'><b>🚚 FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
                 }
             ]
         },
         {
             'secao_titulo': '💉 AMPOLAS AVULSAS DE 15 MG — PRONTA ENTREGA BH',
-            'secao_sub': 'Dose individual lacrada para início de protocolo, adaptação ou reposição',
+            'secao_sub': 'Frete fixo R$ 15 em BH (R$ 25 RMBH) · FRETE GRÁTIS levando 2+ ampolas ou pedido a partir de R$ 450',
             'secao_cor': '#1e3a8a',
             'secao_bg': '#dbeafe',
             'secao_border': '#93c5fd',
@@ -558,7 +606,7 @@ def gerar_pronta_entrega_bh(pricing_cfg, cat_by_id, styles, prod_name_style, pro
     story.append(Spacer(1, 8))
 
     notice_data = [[
-        Paragraph("<b>Garantia Shape Total:</b> Produtos 100% originais, lacrados e armazenados em refrigeração adequada em Belo Horizonte. Pagamento seguro à vista no PIX ou no Cartão de Crédito em até <b>12x sem juros</b>.", ParagraphStyle('N2', fontName='Helvetica', fontSize=8.5, leading=11.5, textColor=colors.HexColor('#1e293b')))
+        Paragraph("<b>Garantia Shape Total:</b> Produtos 100% originais, lacrados e refrigerados em BH. <b>FRETE GRÁTIS em BH e região em pedidos a partir de R$ 450</b> (caixas fechadas ou 2+ avulsas). Abaixo de R$ 450: frete fixo R$ 15 em BH (R$ 25 RMBH). Retirada no local em caixas fechadas: <b>R$ 30 OFF</b>.", ParagraphStyle('N2', fontName='Helvetica', fontSize=8.3, leading=11.2, textColor=colors.HexColor('#1e293b')))
     ]]
     t_notice = Table(notice_data, colWidths=[543])
     t_notice.setStyle(TableStyle([

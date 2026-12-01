@@ -420,9 +420,17 @@ test('precificacao padronizada: dolar 5.95 + 30% frete (7.735), cartao 12x s/j (
     const step = val < 50 ? 1 : val < 300 ? 5 : 10;
     return Math.ceil(val / step) * step;
   };
-  const expected = (usd, pct) => roundStep(usd * pricingJson.cotacao * 1.3 * (1 + pct / 100));
+  const ld = pricingJson.localDelivery || {};
+  const expectedBase = (usd, pct) => roundStep(usd * pricingJson.cotacao * 1.3 * (1 + pct / 100));
+  const expected = (usd, pct) => {
+    const base = expectedBase(usd, pct);
+    if (ld.enabled && base >= Number(ld.freeShippingThresholdBrl ?? 450)) {
+      return roundStep(base + Number(ld.includedFeeBrl ?? 30));
+    }
+    return base;
+  };
 
-  // Tirzepatida TG 60mg (2848): competitivo -> REC (48%)
+  // Tirzepatida TG 60mg (2848): competitivo -> REC (48%) + frete embutido >= R$ 450
   const rawTg60 = byId(2848);
   const usdTg60 = Number(rawTg60.precio);
   assert.ok(usdTg60 > 0);
@@ -430,12 +438,22 @@ test('precificacao padronizada: dolar 5.95 + 30% frete (7.735), cartao 12x s/j (
   assert.equal(Math.round(tg60.custo * 100) / 100, Math.round(usdTg60 * pricingJson.cotacao * 1.3 * 100) / 100);
   assert.equal(tg60.groupKey, 'emagrecedores');
   assert.equal(tg60.chosenTier, 'rec');
-  assert.equal(tg60.precoMin, expected(usdTg60, 35));
-  assert.equal(tg60.precoRec, expected(usdTg60, 48));
-  assert.equal(tg60.precoMax, expected(usdTg60, 65));
-  assert.equal(tg60.precoFinal, tg60.precoRec);
+  assert.equal(tg60.precoMin, expectedBase(usdTg60, 35));
+  assert.equal(tg60.precoRec, expectedBase(usdTg60, 48));
+  assert.equal(tg60.precoMax, expectedBase(usdTg60, 65));
+  assert.equal(tg60.precoFinal, expected(usdTg60, 48));
+  assert.equal(tg60.freteGratisIncluso, true);
+  assert.equal(tg60.freteEmbutido, Number(ld.includedFeeBrl ?? 30));
   assert.equal(tg60.precoCartao, roundStep(tg60.precoFinal * 1.12012));
   assert.ok(tg60.liquidoCartao12x >= tg60.precoFinal);
+
+  // Item abaixo de R$ 450 (ex.: Medicube Zero Pore Pad #3434): SEM frete embutido
+  const rawCheap = catalog.find(x => Number(x.precio) > 0 && expectedBase(Number(x.precio), 75) < 400);
+  assert.ok(rawCheap);
+  const cheap = CRM.computeProduct(rawCheap);
+  assert.equal(cheap.freteGratisIncluso, false);
+  assert.equal(cheap.freteEmbutido, 0);
+  assert.equal(cheap.precoFinal, cheap.precoFinalBase);
 
   // Retatrutida Gen-Health 60mg (2830): alta demanda -> MAX (65%) se custo <= cutoff
   const retaCutoff = Number(pricingJson.tierStrategy?.emagrecedores?.retatrutidaMaxCostCutoff ?? 1800);
@@ -560,8 +578,12 @@ test('migracao automatica de estado legado (5.60 e customPrice) preserva histori
   assert.equal(saved.overrides[2848].customMargin, undefined);
 
   const tg60 = CRM.computeProduct({ id: 2848, precio: 85, categoria: 'emagrecedores' });
-  const expectedRec = Math.ceil((85 * pricingJson.cotacao * 1.3 * 1.48) / 10) * 10;
-  assert.equal(tg60.precoFinal, expectedRec);
+  const expectedRecBase = Math.ceil((85 * pricingJson.cotacao * 1.3 * 1.48) / 10) * 10;
+  const ldFee = (pricingJson.localDelivery?.enabled && expectedRecBase >= Number(pricingJson.localDelivery?.freeShippingThresholdBrl ?? 450))
+    ? Number(pricingJson.localDelivery?.includedFeeBrl ?? 30)
+    : 0;
+  assert.equal(tg60.precoRec, expectedRecBase);
+  assert.equal(tg60.precoFinal, expectedRecBase + ldFee);
 });
 
 test('venda de ampola avulsa abre caixa fechada automaticamente (4x15mg e 4x60mg)', () => {

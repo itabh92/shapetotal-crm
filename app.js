@@ -1236,24 +1236,38 @@
       tierReason = st.reason;
     }
 
-    let precoFinal = precoRec;
+    let precoFinalBase = precoRec;
     if (effectiveTier === 'min') {
-      precoFinal = precoMin;
+      precoFinalBase = precoMin;
     } else if (effectiveTier === 'max') {
-      precoFinal = precoMax;
+      precoFinalBase = precoMax;
     } else {
       effectiveTier = 'rec';
     }
 
     if (ov.customMargin !== undefined && ov.customMargin !== '') {
-      precoFinal = hasPriceIssue ? 0 : roundRetailBRL(custo * (1 + Number(ov.customMargin) / 100));
-    }
-    if (hasExplicitPrice) {
-      precoFinal = Number(ov.customPrice);
+      precoFinalBase = hasPriceIssue ? 0 : roundRetailBRL(custo * (1 + Number(ov.customMargin) / 100));
     }
 
-    const margemAplicada = (!hasPriceIssue && custo > 0) ? Math.round(((precoFinal - custo) / custo) * 100) : 0;
-    const lucroFinal = hasPriceIssue ? 0 : (precoFinal - custo);
+    const ld = PRICING_CONFIG.localDelivery || {};
+    const ldEnabled = Boolean(ld.enabled);
+    const ldThreshold = Number(ld.freeShippingThresholdBrl ?? 450);
+    const ldFee = Number(ld.includedFeeBrl ?? 30);
+
+    let precoFinal = precoFinalBase;
+    let freteEmbutido = 0;
+    let freteGratisIncluso = false;
+    if (hasExplicitPrice) {
+      precoFinal = Number(ov.customPrice);
+      freteGratisIncluso = ldEnabled && precoFinal >= ldThreshold;
+    } else if (!hasPriceIssue && ldEnabled && precoFinalBase >= ldThreshold) {
+      freteEmbutido = ldFee;
+      freteGratisIncluso = true;
+      precoFinal = roundRetailBRL(precoFinalBase + freteEmbutido);
+    }
+
+    const margemAplicada = (!hasPriceIssue && custo > 0) ? Math.round(((precoFinal - custo - freteEmbutido) / custo) * 100) : 0;
+    const lucroFinal = hasPriceIssue ? 0 : (precoFinal - custo - freteEmbutido);
     const cardPct = Number(state.taxaCartaoPct ?? 12.012);
     const precoCartao = (!hasPriceIssue && precoFinal > 0)
       ? roundRetailBRL(precoFinal * (1 + cardPct / 100))
@@ -1287,6 +1301,9 @@
       lucroMax,
       chosenTier: effectiveTier,
       tierReason,
+      precoFinalBase,
+      freteEmbutido,
+      freteGratisIncluso,
       precoFinal,
       precoCartao,
       liquidoCartao12x,
