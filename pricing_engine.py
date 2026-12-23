@@ -11,12 +11,31 @@ Motor centralizado de precificação da Shape Total CRM.
 """
 
 import json
-import math
 import os
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_JSON_PATH = os.path.join(BASE_DIR, 'pricing_config.json')
 CONFIG_JS_PATH = os.path.join(BASE_DIR, 'pricing_config.js')
+
+_Q2 = Decimal('0.01')
+_CEM = Decimal('100')
+
+
+def _d(val, default='0'):
+    if val is None or val == '':
+        return Decimal(default)
+    if isinstance(val, Decimal):
+        return val if val.is_finite() else Decimal(default)
+    try:
+        d = Decimal(str(val).strip())
+        return d if d.is_finite() else Decimal(default)
+    except (InvalidOperation, ValueError):
+        return Decimal(default)
+
+
+def _q2(d):
+    return d.quantize(_Q2, rounding=ROUND_HALF_UP)
 
 
 def load_pricing_config():
@@ -41,20 +60,22 @@ def write_pricing_config_js(cfg=None):
 
 def round_retail_brl(val, cfg=None):
     """Arredondamento comercial monotonicamente crescente sem centavos quebrados."""
-    n = float(val or 0)
-    if n <= 0 or not math.isfinite(n):
+    n = _d(val)
+    if n <= Decimal('0') or not n.is_finite():
         return 0
     if cfg is None:
         cfg = load_pricing_config()
     rounding = cfg.get('rounding', {})
-    b50 = int(rounding.get('below50Step', 1) or 1)
-    m50 = int(rounding.get('from50To299Step', 5) or 5)
-    m300 = int(rounding.get('from300Step', 10) or 10)
-    if n < 50:
-        return int(math.ceil(n / b50) * b50)
-    if n < 300:
-        return int(math.ceil(n / m50) * m50)
-    return int(math.ceil(n / m300) * m300)
+    b50 = Decimal(int(rounding.get('below50Step', 1) or 1))
+    m50 = Decimal(int(rounding.get('from50To299Step', 5) or 5))
+    m300 = Decimal(int(rounding.get('from300Step', 10) or 10))
+    if n < Decimal('50'):
+        step = b50
+    elif n < Decimal('300'):
+        step = m50
+    else:
+        step = m300
+    return int((n / step).to_integral_value(rounding=ROUND_CEILING) * step)
 
 
 def map_category_to_group_key(product_or_cat):
@@ -122,28 +143,29 @@ def resolve_strategic_tier(product, custo, gkey=None, cfg=None):
     comp = (product.get('composicion') or '').lower()
     txt = f"{nom} {comp}".strip()
 
+    d_custo = _d(custo)
     if gkey == 'emagrecedores':
         emag_cfg = strategy.get('emagrecedores', {})
-        reta_cutoff = float(emag_cfg.get('retatrutidaMaxCostCutoff', 1800))
-        def_cutoff = float(emag_cfg.get('defaultMaxCostCutoff', 350))
+        reta_cutoff = _d(emag_cfg.get('retatrutidaMaxCostCutoff', 1800))
+        def_cutoff = _d(emag_cfg.get('defaultMaxCostCutoff', 350))
         if 'retatrutid' in txt or 'retratutid' in txt:
-            if custo > reta_cutoff:
+            if d_custo > reta_cutoff:
                 return 'rec', 'Retatrutida ultra-ticket'
             return 'max', 'Retatrutida alta demanda'
-        if custo <= def_cutoff:
+        if d_custo <= def_cutoff:
             return 'max', 'Ampola/emagrecedor ticket acessível'
-        if custo >= reta_cutoff:
+        if d_custo >= reta_cutoff:
             return 'min', 'Concorrência farmácia BH (melhor preço c/ lucro)'
         return 'rec', 'GLP-1 competitivo de giro'
 
     if gkey == 'peptideo':
-        pep_cutoff = float(strategy.get('peptideoMaxCostCutoff', 700))
-        if custo <= pep_cutoff:
+        pep_cutoff = _d(strategy.get('peptideoMaxCostCutoff', 700))
+        if d_custo <= pep_cutoff:
             return 'max', 'Peptídeo de nicho técnico'
         return 'rec', 'Peptídeo ticket alto'
 
-    def_cutoff = float(strategy.get('defaultMaxCostCutoff', 300))
-    if custo <= def_cutoff:
+    def_cutoff = _d(strategy.get('defaultMaxCostCutoff', 300))
+    if d_custo <= def_cutoff:
         return 'max', 'Ticket acessível (+lucro)'
     return 'rec', 'Ticket médio/alto competitivo'
 
@@ -152,30 +174,30 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
     """Calcula custo aterrisado e faixas Mínimo / Recomendado / Máximo + Cartão 12x sem perda."""
     if cfg is None:
         cfg = load_pricing_config()
-    cot = float(cotacao if cotacao is not None else cfg['cotacao'])
-    frete = float(frete_pct if frete_pct is not None else cfg['fretePct'])
-    cartao_pct = float(taxa_cartao_pct if taxa_cartao_pct is not None else cfg['taxaCartaoPct'])
-    min_valid_usd = float(cfg.get('minValidUsd', 0.05))
+    cot = _d(cotacao if cotacao is not None else cfg['cotacao'])
+    frete = _d(frete_pct if frete_pct is not None else cfg['fretePct'])
+    cartao_pct = _d(taxa_cartao_pct if taxa_cartao_pct is not None else cfg['taxaCartaoPct'])
+    min_valid_usd = _d(cfg.get('minValidUsd', '0.05'))
 
-    usd = float(product.get('precio') or 0)
-    mult_custo = cot * (1.0 + frete / 100.0)
-    custo = round(usd * mult_custo, 2)
+    usd = _d(product.get('precio') or 0)
+    mult_custo = cot * (Decimal('1') + frete / _CEM)
+    custo = _q2(usd * mult_custo)
 
     gkey = map_category_to_group_key(product)
     gm = cfg['groupMargins'].get(gkey, cfg['groupMargins']['potencia_suporte'])
-    min_pct = float(gm['min'])
-    rec_pct = float(gm['rec'])
-    max_pct = float(gm['max'])
+    min_pct = _d(gm['min'])
+    rec_pct = _d(gm['rec'])
+    max_pct = _d(gm['max'])
 
     if usd <= min_valid_usd:
         return {
-            'usd': usd,
-            'mult_custo': mult_custo,
-            'custo': custo,
+            'usd': float(usd),
+            'mult_custo': float(mult_custo),
+            'custo': float(custo),
             'group_key': gkey,
-            'min_pct': min_pct,
-            'rec_pct': rec_pct,
-            'max_pct': max_pct,
+            'min_pct': float(min_pct),
+            'rec_pct': float(rec_pct),
+            'max_pct': float(max_pct),
             'effective_tier': 'rec',
             'tier_reason': 'USD pendente',
             'preco_min': 0,
@@ -191,9 +213,9 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
             'has_price_issue': True,
         }
 
-    preco_min = round_retail_brl(custo * (1.0 + min_pct / 100.0), cfg)
-    preco_rec = round_retail_brl(custo * (1.0 + rec_pct / 100.0), cfg)
-    preco_max = round_retail_brl(custo * (1.0 + max_pct / 100.0), cfg)
+    preco_min = round_retail_brl(custo * (Decimal('1') + min_pct / _CEM), cfg)
+    preco_rec = round_retail_brl(custo * (Decimal('1') + rec_pct / _CEM), cfg)
+    preco_max = round_retail_brl(custo * (Decimal('1') + max_pct / _CEM), cfg)
 
     effective_tier = tier
     tier_reason = ''
@@ -210,29 +232,31 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
 
     local_delivery = cfg.get('localDelivery') or {}
     ld_enabled = bool(local_delivery.get('enabled', False))
-    ld_threshold = float(local_delivery.get('freeShippingThresholdBrl', 450))
-    ld_fee = int(local_delivery.get('includedFeeBrl', 30))
-    if ld_enabled and preco_pix_base >= ld_threshold:
+    ld_threshold = _d(local_delivery.get('freeShippingThresholdBrl', 450))
+    ld_fee = int(local_delivery.get('includedFeeBrl', 35))
+    if ld_enabled and Decimal(preco_pix_base) >= ld_threshold:
         frete_embutido = ld_fee
         frete_gratis_incluso = True
-        preco_pix = round_retail_brl(preco_pix_base + frete_embutido, cfg)
+        preco_pix = round_retail_brl(Decimal(preco_pix_base) + Decimal(frete_embutido), cfg)
     else:
         frete_embutido = 0
         frete_gratis_incluso = False
         preco_pix = preco_pix_base
 
-    preco_cartao = round_retail_brl(preco_pix * (1.0 + cartao_pct / 100.0), cfg)
-    liquido_12x = round(preco_cartao / (1.0 + cartao_pct / 100.0), 2) if preco_cartao > 0 else 0.0
-    parcela_12x = round(preco_cartao / 12.0, 2) if preco_cartao > 0 else 0.0
+    mult_cartao = Decimal('1') + cartao_pct / _CEM
+    preco_cartao = round_retail_brl(Decimal(preco_pix) * mult_cartao, cfg)
+    liquido_12x = float(_q2(Decimal(preco_cartao) / mult_cartao)) if preco_cartao > 0 else 0.0
+    parcela_12x = float(_q2(Decimal(preco_cartao) / Decimal('12'))) if preco_cartao > 0 else 0.0
+    lucro_pix = float(_q2(Decimal(preco_pix) - custo - Decimal(frete_embutido)))
 
     return {
-        'usd': usd,
-        'mult_custo': mult_custo,
-        'custo': custo,
+        'usd': float(usd),
+        'mult_custo': float(mult_custo),
+        'custo': float(custo),
         'group_key': gkey,
-        'min_pct': min_pct,
-        'rec_pct': rec_pct,
-        'max_pct': max_pct,
+        'min_pct': float(min_pct),
+        'rec_pct': float(rec_pct),
+        'max_pct': float(max_pct),
         'effective_tier': effective_tier,
         'tier_reason': tier_reason,
         'preco_min': preco_min,
@@ -245,7 +269,7 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
         'preco_cartao': preco_cartao,
         'parcela_12x': parcela_12x,
         'liquido_12x': liquido_12x,
-        'lucro_pix': round(preco_pix - custo - frete_embutido, 2),
+        'lucro_pix': lucro_pix,
         'has_price_issue': False,
     }
 
@@ -259,17 +283,17 @@ def compute_dose_table(product, tier='auto', cfg=None):
     if not vial_cfg:
         return None
     pricing = compute_product_pricing(product, tier=tier, cfg=cfg)
-    total_mg = float(vial_cfg.get('totalMg', 120) or 120)
-    dose_step = int(cfg.get('rounding', {}).get('doseStep', 5) or 5)
-    base_per_mg = pricing['preco_pix'] / total_mg if pricing['preco_pix'] > 0 else 0
+    total_mg = _d(vial_cfg.get('totalMg', 120) or 120)
+    dose_step = Decimal(int(cfg.get('rounding', {}).get('doseStep', 5) or 5))
+    base_per_mg = Decimal(pricing['preco_pix']) / total_mg if pricing['preco_pix'] > 0 else Decimal('0')
     doses_out = []
     for d in vial_cfg.get('doses', []):
-        mg = float(d['mg'])
-        fator = float(d['fatorFracionamento'])
-        raw = base_per_mg * mg * fator
-        preco = int(math.ceil(raw / dose_step) * dose_step) if raw > 0 else 0
+        mg_d = _d(d['mg'])
+        fator = _d(d['fatorFracionamento'])
+        raw = base_per_mg * mg_d * fator
+        preco = int((raw / dose_step).to_integral_value(rounding=ROUND_CEILING) * dose_step) if raw > Decimal('0') else 0
         doses_out.append({
-            'mg': mg,
+            'mg': float(mg_d),
             'label': d['label'],
             'preco': preco,
             'fullLabel': f"{d['label']} — R$ {preco:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.'),

@@ -49,8 +49,8 @@ TABELA_ITEMS = [
                 'marca': 'INDUFAR PHARMA',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                 'duracao': 'Até 6 meses de tratamento',
-                'override_pix': 920,
-                'override_cartao': 1030
+                'override_pix': 890,
+                'override_cartao': 990
             },
             {
                 'id_catalogo': 3207,
@@ -59,8 +59,8 @@ TABELA_ITEMS = [
                 'marca': 'QUIMFA PHARMA',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                 'duracao': 'Até 6 meses de tratamento',
-                'override_pix': 880,
-                'override_cartao': 990
+                'override_pix': 850,
+                'override_cartao': 950
             },
             {
                 'id_catalogo': 2889,
@@ -69,8 +69,8 @@ TABELA_ITEMS = [
                 'marca': 'ETICOS LABS',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
                 'duracao': 'Até 6 meses de tratamento',
-                'override_pix': 790,
-                'override_cartao': 890,
+                'override_pix': 800,
+                'override_cartao': 900,
                 'parcelas': 12,
                 'tag_custom': "<font color='#dc2626'><b>🔥 PROMOÇÃO · FRETE GRÁTIS BH · ATÉ 12x S/ JUROS</b></font>"
             },
@@ -80,7 +80,9 @@ TABELA_ITEMS = [
                 'nome': 'LIPOLAND 60 MG (4 VIAS)',
                 'marca': 'LANDERLAN OFICIAL',
                 'apresentacao': 'Caixa com 4 ampolas de 15 mg (60 mg total)',
-                'duracao': 'Até 6 meses de tratamento'
+                'duracao': 'Até 6 meses de tratamento',
+                'override_pix': 850,
+                'override_cartao': 950
             },
             {
                 'id_catalogo': 2997,
@@ -88,7 +90,9 @@ TABELA_ITEMS = [
                 'nome': 'LIPOLESS MD 15 MG (MULTIDOSE)',
                 'marca': 'ETICOS LABS',
                 'apresentacao': 'Frasco Multidose (MD) de 15 mg de alta concentração',
-                'duracao': 'Flexibilidade total no fracionamento das doses'
+                'duracao': 'Flexibilidade total no fracionamento das doses',
+                'override_pix': 750,
+                'override_cartao': 840
             },
             {
                 'id_catalogo': 2996,
@@ -96,7 +100,9 @@ TABELA_ITEMS = [
                 'nome': 'TIRZEC MD 15 MG (FRASCO ÚNICO)',
                 'marca': 'QUIMFA PHARMA',
                 'apresentacao': 'Frasco Multidose (MD) de alta estabilidade',
-                'duracao': 'Flexibilidade total no fracionamento das doses'
+                'duracao': 'Flexibilidade total no fracionamento das doses',
+                'override_pix': 850,
+                'override_cartao': 950
             },
             {
                 'id_catalogo': 3136,
@@ -112,7 +118,9 @@ TABELA_ITEMS = [
                 'nome': 'T36 MD 15 MG (FRASCO MULTIDOSE)',
                 'marca': 'CATEDRAL LABS',
                 'apresentacao': 'Frasco Multidose (MD) de 15 mg',
-                'duracao': 'Ajuste posológico customizado'
+                'duracao': 'Ajuste posológico customizado',
+                'override_pix': 890,
+                'override_cartao': 990
             },
             {
                 'id_catalogo': 3039,
@@ -606,7 +614,7 @@ def gerar_pronta_entrega_bh(pricing_cfg, cat_by_id, styles, prod_name_style, pro
     story.append(Spacer(1, 8))
 
     notice_data = [[
-        Paragraph("<b>Garantia Shape Total:</b> Produtos 100% originais, lacrados e refrigerados em BH. <b>FRETE GRÁTIS em BH e região em pedidos a partir de R$ 450</b> (caixas fechadas ou 2+ avulsas). Abaixo de R$ 450: frete fixo R$ 15 em BH (R$ 25 RMBH). Retirada no local em caixas fechadas: <b>R$ 30 OFF</b>.", ParagraphStyle('N2', fontName='Helvetica', fontSize=8.3, leading=11.2, textColor=colors.HexColor('#1e293b')))
+        Paragraph("<b>Garantia Shape Total:</b> Produtos 100% originais, lacrados e refrigerados em BH. <b>FRETE GRÁTIS em BH e região em pedidos a partir de R$ 450</b> (caixas fechadas ou 2+ avulsas). Abaixo de R$ 450: frete fixo R$ 15 em BH (R$ 25 RMBH). Somente envio.", ParagraphStyle('N2', fontName='Helvetica', fontSize=8.3, leading=11.2, textColor=colors.HexColor('#1e293b')))
     ]]
     t_notice = Table(notice_data, colWidths=[543])
     t_notice.setStyle(TableStyle([

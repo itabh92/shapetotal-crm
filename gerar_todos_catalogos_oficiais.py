@@ -43,7 +43,7 @@ COLECOES_CONFIG = {
         'brand_bar_border': '#86efac',
         'brand_bar_text': '#065f46',
         'price_pix_color': '#047857',
-        'garantia_texto': 'Garantia Shape Total: Triplos e duplos agonistas GLP-1/GIP/Glucagon autênticos, termogênicos e lipolíticos. FRETE GRÁTIS em BH e região nos pedidos a partir de R$ 450 (abaixo: frete fixo R$ 15 BH). PIX à vista ou Cartão em até 12x sem juros.'
+        'garantia_texto': 'Garantia Shape Total 2027: Triplos e duplos agonistas GLP-1/GIP/Glucagon autênticos, termogênicos e lipolíticos. PREÇO FIXO PROTEGIDO 2027 COM FRETE INCLUSO EM BH (até R$ 55 no app; acima, cliente paga apenas a diferença). PIX à vista ou Cartão até 12x.'
     },
     '2_anabolizantes': {
         'id': '2_anabolizantes',
@@ -144,7 +144,12 @@ def classify_product(p):
 
 def get_product_prices(p, col_id):
     res = compute_product_pricing(p, tier='auto', cfg=PRICING_CFG)
-    return res['preco_pix'], res['preco_cartao'], res['has_price_issue']
+    pix = res['preco_pix']
+    cartao = res['preco_cartao']
+    if col_id == '1_emagrecedores' and not res.get('frete_gratis_incluso') and not res.get('has_price_issue'):
+        pix += 25
+        cartao = int(((pix * 1.12012) + 4.99) // 5 * 5) if pix < 300 else int(((pix * 1.12012) + 9.99) // 10 * 10)
+    return pix, cartao, res['has_price_issue']
 
 def get_product_image(pid, max_w=95, max_h=95):
     img_path = os.path.join(FOTOS_DIR, f"producto-{pid}.jpg")
@@ -546,18 +551,27 @@ def main():
     except Exception as e:
         print(f"Aviso ao gerar mobile bundle: {e}")
 
-    # Limpeza preventiva de PDFs antigos dos 5 catálogos (preserva Catalogo_Pronta_Entrega_BH.pdf)
+    only_col = None
+    if '--only' in os.sys.argv:
+        idx = os.sys.argv.index('--only')
+        if idx + 1 < len(os.sys.argv):
+            only_col = os.sys.argv[idx + 1]
+
+    # Limpeza preventiva de PDFs antigos dos catálogos alvo (preserva Catalogo_Pronta_Entrega_BH.pdf)
+    patterns = (f"{only_col[0]}*_Catalogo_*.pdf",) if only_col else ("0*_Catalogo_*.pdf", "Catalogo_Completo_*.pdf")
     for d in [BASE_DIR, DOWNLOADS_DIR, DESKTOP_DIR]:
-        for pat in ("0*_Catalogo_*.pdf", "Catalogo_Completo_*.pdf"):
+        for pat in patterns:
             for old_f in glob.glob(os.path.join(d, pat)):
                 try:
                     os.remove(old_f)
                 except Exception:
                     pass
 
-    # Gera os 5 novos PDFs
+    # Gera os PDFs
     pdf_paths = []
     for col_id, col_prods in collections.items():
+        if only_col and col_id != only_col:
+            continue
         cfg = COLECOES_CONFIG[col_id]
         p_path = generate_pdf_for_collection(col_id, col_prods, cfg)
         pdf_paths.append(p_path)

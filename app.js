@@ -533,6 +533,7 @@
     if (Array.isArray(imp.clientes)) out.clientes = imp.clientes.filter(c => isObj(c) && c.nome);
     if (Array.isArray(imp.savedFilters)) out.savedFilters = imp.savedFilters.filter(isObj);
     if (Array.isArray(imp.customProducts)) out.customProducts = imp.customProducts.filter(isObj);
+    if (isObj(imp.sorteioNatal)) out.sorteioNatal = imp.sorteioNatal;
     if (Array.isArray(imp.despesas)) {
       out.despesas = imp.despesas.filter(isObj).map(d => ({
         id: String(d.id || ''),
@@ -689,7 +690,8 @@
       custosReais: { ...(cur.custosReais || {}), ...(imp.custosReais || {}) },
       customProducts: Array.isArray(imp.customProducts) ? imp.customProducts : (cur.customProducts || []),
       savedFilters: Array.isArray(imp.savedFilters) ? imp.savedFilters : (cur.savedFilters || []),
-      canonVistos: Array.from(canonSet)
+      canonVistos: Array.from(canonSet),
+      sorteioNatal: imp.sorteioNatal || cur.sorteioNatal || null
     };
     const mergedClientesMap = new Map();
     [...(cur.clientes || []), ...(imp.clientes || [])].forEach(c => {
@@ -1256,7 +1258,7 @@
     const ld = PRICING_CONFIG.localDelivery || {};
     const ldEnabled = Boolean(ld.enabled);
     const ldThreshold = Number(ld.freeShippingThresholdBrl ?? 450);
-    const ldFee = Number(ld.includedFeeBrl ?? 30);
+    const ldFee = Number(ld.includedFeeBrl ?? 35);
 
     let precoFinal = precoFinalBase;
     let freteEmbutido = 0;
@@ -1264,6 +1266,9 @@
     if (hasExplicitPrice) {
       precoFinal = Number(ov.customPrice);
       freteGratisIncluso = ldEnabled && precoFinal >= ldThreshold;
+      if (freteGratisIncluso) {
+        freteEmbutido = ldFee;
+      }
     } else if (!hasPriceIssue && ldEnabled && precoFinalBase >= ldThreshold) {
       freteEmbutido = ldFee;
       freteGratisIncluso = true;

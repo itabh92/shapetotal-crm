@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caixinha de Sugestões 2027</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --star: #fbbf24;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 20px 14px; background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    }
+    .card {
+      width: 100%; max-width: 480px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .badge {
+      display: inline-block; background: rgba(16, 185, 129, 0.15); color: var(--accent);
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+    }
+    h1 { font-size: 22px; margin: 0 0 8px; line-height: 1.25; }
+    p.sub { font-size: 14px; color: var(--muted); margin: 0 0 20px; line-height: 1.5; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; margin-top: 16px; }
+    .stars { display: flex; gap: 8px; margin-bottom: 6px; }
+    .star-btn {
+      flex: 1; padding: 10px 0; border-radius: 10px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--muted); font-size: 18px; cursor: pointer; transition: 0.15s;
+    }
+    .star-btn.active { border-color: var(--star); color: var(--star); background: rgba(251,191,36,0.12); }
+    textarea, input {
+      width: 100%; background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); padding: 12px; font-size: 14px; outline: none; resize: vertical;
+    }
+    textarea:focus, input:focus { border-color: var(--accent); }
+    button.submit {
+      width: 100%; margin-top: 20px; padding: 14px; border: none; border-radius: 12px;
+      background: var(--accent); color: #052e16; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: 0.15s;
+    }
+    button.submit:hover { background: var(--accent-hover); }
+    button.submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .msg { margin-top: 14px; padding: 12px; border-radius: 10px; font-size: 14px; display: none; }
+    .msg.ok { display: block; background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid var(--accent); }
+    .msg.err { display: block; background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid #ef4444; }
+    .foot { margin-top: 16px; font-size: 12px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">🔒 100% PRIVADO E ANÔNIMO</span>
+    <h1>Caixinha de Sugestões 2027</h1>
+    <p class="sub">Sua opinião vai direto e exclusivamente para mim. Leva menos de 1 minuto e ajuda a melhorar nosso atendimento, entregas e catálogo.</p>
+
+    <form id="form">
+      <label>1. Como você avalia nosso atendimento e entrega hoje?</label>
+      <div class="stars" id="stars">
+        <button type="button" class="star-btn" data-v="1">1 ★</button>
+        <button type="button" class="star-btn" data-v="2">2 ★</button>
+        <button type="button" class="star-btn" data-v="3">3 ★</button>
+        <button type="button" class="star-btn" data-v="4">4 ★</button>
+        <button type="button" class="star-btn active" data-v="5">5 ★</button>
+      </div>
+
+      <label for="melhoria">2. O que podemos melhorar para te atender ainda melhor em 2027?</label>
+      <textarea id="melhoria" rows="3" placeholder="Ex.: prazo de entrega, horários, formas de pagamento, dúvidas..."></textarea>
+
+      <label for="produtos">3. Quais produtos, marcas ou combos você gostaria de ver por aqui?</label>
+      <textarea id="produtos" rows="2" placeholder="Ex.: marcas específicas, suplementos, combos..."></textarea>
+
+      <label for="contato">4. Seu nome ou WhatsApp (opcional — deixe vazio para anônimo)</label>
+      <input id="contato" type="text" placeholder="Opcional" />
+
+      <button type="submit" class="submit" id="btn">Enviar Sugestão</button>
+      <div id="msg" class="msg"></div>
+    </form>
+    <div class="foot">Ninguém no grupo vê sua resposta. Obrigado pela confiança!</div>
+  </div>
+
+  <script>
+    let nota = 5;
+    document.querySelectorAll('.star-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        nota = Number(btn.dataset.v);
+        document.querySelectorAll('.star-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.v) <= nota));
+      });
+    });
+
+    document.getElementById('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const melhoria = document.getElementById('melhoria').value.trim();
+      const produtos = document.getElementById('produtos').value.trim();
+      const contato = document.getElementById('contato').value.trim();
+      const msg = document.getElementById('msg');
+      const btn = document.getElementById('btn');
+
+      if (!melhoria && !produtos) {
+        msg.className = 'msg err';
+        msg.textContent = 'Preencha pelo menos o campo 2 ou o campo 3 antes de enviar.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+      msg.className = 'msg';
+
+      google.script.run
+        .withSuccessHandler(() => {
+          btn.disabled = false;
+          btn.textContent = 'Enviar outra sugestão';
+          msg.className = 'msg ok';
+          msg.textContent = '✅ Recebido! Muito obrigado pela sua contribuição para 2027.';
+          document.getElementById('melhoria').value = '';
+          document.getElementById('produtos').value = '';
+          document.getElementById('contato').value = '';
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Enviar Sugestão';
+          msg.className = 'msg err';
+          msg.textContent = 'Erro ao enviar: ' + (err && err.message ? err.message : 'tente novamente.');
+        })
+        .salvarSugestao({ nota, melhoria, produtos, contato });
+    });
+  </script>
+</body>
+</html>

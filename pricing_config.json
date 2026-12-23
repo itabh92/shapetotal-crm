@@ -1,24 +1,25 @@
 {
-  "version": "2026-12-01-v3-frete-gratis-dolar-live",
-  "updatedAt": "2026-12-01",
-  "currencyNote": "Custo fixo = USD site * cotacao live do dia * (1 + fretePct/100). Itens >= R$ 450 embutem +R$ 30 (Frete Gratis BH). Cartao 12x s/ juros usa +12.012% garantindo liquido >= PIX.",
-  "cotacao": 5.72,
-  "cotacaoApiLive": 5.72,
+  "version": "2026-12-13-v4-blindado-2027-logistica-real",
+  "updatedAt": "2026-12-13",
+  "currencyNote": "Politica 2027 auditada: Dolar Protegido R$ 6,00 (banda R$ 5,45-6,20) x 1,30 freteiro. Itens >= R$ 450 embutem +R$ 35 (logistica real BH). Abaixo de R$ 450: R$ 25 BH / R$ 35 RMBH. Acima de R$ 55 no app: cliente paga diferenca. Cartao 12x usa +12.012% garantindo liquido >= PIX.",
+  "cotacao": 6.0,
+  "cotacaoApiLive": 5.83,
   "fretePct": 30,
   "taxaCartaoPct": 12.012,
   "fxProtection": {
-    "enabled": false,
+    "enabled": true,
     "protectedRate": 6.0,
     "bandMin": 5.45,
-    "bandMax": 6.15
+    "bandMax": 6.2
   },
   "localDelivery": {
     "enabled": true,
-    "includedFeeBrl": 30,
+    "includedFeeBrl": 35,
     "freeShippingThresholdBrl": 450,
-    "flatFeeBelowThresholdBh": 15,
-    "flatFeeBelowThresholdRmbh": 25,
-    "pickupDiscountBrl": 30
+    "flatFeeBelowThresholdBh": 25,
+    "flatFeeBelowThresholdRmbh": 35,
+    "maxIncludedUberBrl": 55,
+    "pickupDiscountBrl": 0
   },
   "defaultTier": "auto",
   "minValidUsd": 0.05,
@@ -107,9 +108,9 @@
   "groupMargins": {
     "emagrecedores": {
       "label": "🔥 GLP-1 & Emagrecedores",
-      "min": 35,
-      "rec": 48,
-      "max": 65
+      "min": 30,
+      "rec": 40,
+      "max": 55
     },
     "anabolizante": {
       "label": "💪 Anabolizantes",
@@ -165,17 +166,17 @@
         {
           "mg": 2.5,
           "label": "2,5 mg",
-          "fatorFracionamento": 2.5
+          "fatorFracionamento": 2.65
         },
         {
           "mg": 5.0,
           "label": "5,0 mg",
-          "fatorFracionamento": 2.35
+          "fatorFracionamento": 2.55
         },
         {
           "mg": 7.5,
           "label": "7,5 mg",
-          "fatorFracionamento": 2.25
+          "fatorFracionamento": 2.4
         }
       ]
     },
@@ -189,17 +190,17 @@
         {
           "mg": 2.5,
           "label": "2,5 mg",
-          "fatorFracionamento": 3.0
+          "fatorFracionamento": 2.95
         },
         {
           "mg": 5.0,
           "label": "5,0 mg",
-          "fatorFracionamento": 2.85
+          "fatorFracionamento": 2.75
         },
         {
           "mg": 7.5,
           "label": "7,5 mg",
-          "fatorFracionamento": 2.7
+          "fatorFracionamento": 2.55
         }
       ]
     }

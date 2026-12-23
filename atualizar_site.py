@@ -24,6 +24,241 @@ LOG_FILE = os.path.join(BASE_DIR, 'sync.log')
 JSON_PATH = os.path.join(BASE_DIR, 'catalogo_dados.json')
 DADOS_JS_PATH = os.path.join(BASE_DIR, 'dados_catalogo.js')
 
+LOCAL_SKU_MIN_ID = 9000
+LOCAL_SKU_MAX_ID = 9999
+API_REMAP_OFFSET = 100000
+
+# SKUs locais canônicos de BH (ampolas avulsas 15 mg e frascos multidose 120 mg)
+# vinculados no app.js (2988->9001, 3207->9002, 2848->9003, 2889->9004, 3136->9007, doses 9005/9006).
+CANONICAL_LOCAL_SKUS = (
+    {
+        "id": 9001,
+        "nombre": "LIPOLAND TIRZEPATIDA X 15 MG (AMPOLA AVULSA)",
+        "marca": "landerlan",
+        "composicion": "tirzepatida 15 mg",
+        "categoria": "emagrecedores",
+        "presentacion": "ampola liofilizada avulsa 15 mg",
+        "qty": "1 amp",
+        "mg": "15 mg",
+        "precio": 22,
+        "stock_cde": 100,
+        "stock_pj": 10,
+        "stock_sg": 10,
+        "foto": "/fotos/producto-9001.jpg",
+        "colecao_id": "1_emagrecedores",
+        "colecao_nome": "🔥 EMAGRECEDORES & DEFINIÇÃO (GLP-1 & QUEIMADORES)",
+    },
+    {
+        "id": 9002,
+        "nombre": "QUIMFA TIRZEC X 15 MG (AMPOLA AVULSA)",
+        "marca": "quimfa",
+        "composicion": "tirzepatida 15 mg",
+        "categoria": "emagrecedores",
+        "presentacion": "ampola liofilizada avulsa 15 mg",
+        "qty": "1 amp",
+        "mg": "15 mg",
+        "precio": 22,
+        "stock_cde": 100,
+        "stock_pj": 10,
+        "stock_sg": 10,
+        "foto": "/fotos/producto-9002.jpg",
+        "colecao_id": "1_emagrecedores",
+        "colecao_nome": "🔥 EMAGRECEDORES & DEFINIÇÃO (GLP-1 & QUEIMADORES)",
+    },
+    {
+        "id": 9003,
+        "nombre": "INDUFAR T.G. TIRZEPATIDA X 15 MG (AMPOLA AVULSA)",
+        "marca": "indufar",
+        "composicion": "tirzepatida 15 mg",
+        "categoria": "emagrecedores",
+        "presentacion": "ampola liofilizada avulsa 15 mg",
+        "qty": "1 amp",
+        "mg": "15 mg",
+        "precio": 22,
+        "stock_cde": 100,
+        "stock_pj": 10,
+        "stock_sg": 10,
+        "foto": "/fotos/producto-9003.jpg",
+        "colecao_id": "1_emagrecedores",
+        "colecao_nome": "🔥 EMAGRECEDORES & DEFINIÇÃO (GLP-1 & QUEIMADORES)",
+    },
+    {
+        "id": 9004,
+        "nombre": "LIPOLESS X 15 MG (AMPOLA AVULSA)",
+        "marca": "eticos",
+        "composicion": "tirzepatida 15 mg",
+        "categoria": "emagrecedores",
+        "presentacion": "ampola liofilizada avulsa 15 mg",
+        "qty": "1 amp",
+        "mg": "15 mg",
+        "precio": 22,
+        "stock_cde": 100,
+        "stock_pj": 10,
+        "stock_sg": 10,
+        "foto": "/fotos/producto-9004.jpg",
+        "colecao_id": "1_emagrecedores",
+        "colecao_nome": "🔥 EMAGRECEDORES & DEFINIÇÃO (GLP-1 & QUEIMADORES)",
+    },
+    {
+        "id": 9005,
+        "nombre": "GEN RETATRUTIDE X 120 MG (FRASCO P/ DOSES)",
+        "marca": "gen health",
+        "composicion": "retatrutida 120 mg",
+        "categoria": "emagrecedores",
+        "presentacion": "frasco multidose 120 mg",
+        "qty": "1 vial",
+        "mg": "120 mg",
+        "precio": 110,
+        "stock_cde": 50,
+        "stock_pj": 5,
+        "stock_sg": 5,
+        "foto": "/fotos/producto-9005.jpg",
+        "colecao_id": "1_emagrecedores",
+        "colecao_nome": "🔥 EMAGRECEDORES & DEFINIÇÃO (GLP-1 & QUEIMADORES)",
+    },
+    {
+        "id": 9006,
+        "nombre": "GEN-TIRZ TIRZEPATIDA X 120 MG (FRASCO P/ DOSES)",
+        "marca": "gen health",
+        "composicion": "tirzepatida 120 mg",
+        "categoria": "emagrecedores",
+        "presentacion": "frasco multidose 120 mg",
+        "qty": "1 vial",
+        "mg": "120 mg",
+        "precio": 110,
+        "stock_cde": 50,
+        "stock_pj": 5,
+        "stock_sg": 5,
+        "foto": "/fotos/producto-9006.jpg",
+        "colecao_id": "1_emagrecedores",
+        "colecao_nome": "🔥 EMAGRECEDORES & DEFINIÇÃO (GLP-1 & QUEIMADORES)",
+    },
+    {
+        "id": 9007,
+        "nombre": "CATEDRAL TIRZEDRAL X 15 MG (AMPOLA AVULSA)",
+        "marca": "catedral",
+        "composicion": "tirzepatida 15 mg",
+        "categoria": "emagrecedores",
+        "presentacion": "ampola liofilizada avulsa 15 mg",
+        "qty": "1 amp",
+        "mg": "15 mg",
+        "precio": 22,
+        "stock_cde": 100,
+        "stock_pj": 10,
+        "stock_sg": 10,
+        "foto": "/fotos/producto-9007.jpg",
+        "colecao_id": "1_emagrecedores",
+        "colecao_nome": "🔥 EMAGRECEDORES & DEFINIÇÃO (GLP-1 & QUEIMADORES)",
+    },
+)
+
+
+def is_reserved_local_id(pid):
+    try:
+        n = int(pid)
+    except (TypeError, ValueError):
+        return False
+    return LOCAL_SKU_MIN_ID <= n <= LOCAL_SKU_MAX_ID
+
+
+def is_genuine_local_sku(prod):
+    if not isinstance(prod, dict) or not is_reserved_local_id(prod.get('id')):
+        return False
+    foto = str(prod.get('foto') or '')
+    return not foto.startswith('/api/foto/') and not prod.get('api_id_original')
+
+
+def merge_catalog(raw_data, local_data=None):
+    """Faz Smart Merge da API com a base local sem permitir colisão nos SKUs locais 9000–9999."""
+    local_data = local_data or {}
+    local_by_id = {}
+    local_custom_by_id = {sku['id']: dict(sku) for sku in CANONICAL_LOCAL_SKUS}
+
+    for p in local_data.get('productos', []):
+        pid = p.get('id')
+        if pid is None:
+            continue
+        local_by_id[int(pid)] = p
+        if is_genuine_local_sku(p):
+            base = dict(local_custom_by_id.get(int(pid), {}))
+            base.update(p)
+            local_custom_by_id[int(pid)] = base
+
+    merged_prods = []
+    seen_ids = set()
+    remapped_ids = {}
+
+    for raw_p in raw_data.get('productos', []):
+        p = dict(raw_p)
+        if is_genuine_local_sku(p):
+            continue
+        pid = p.get('id')
+        if pid is not None and is_reserved_local_id(pid):
+            orig_id = int(pid)
+            new_id = API_REMAP_OFFSET + orig_id
+            remapped_ids[orig_id] = new_id
+            p['api_id_original'] = orig_id
+            p['id'] = new_id
+            pid = new_id
+
+        pid_int = int(pid) if pid is not None else None
+        if pid_int is not None and pid_int in seen_ids:
+            continue
+        if pid_int is not None:
+            seen_ids.add(pid_int)
+
+        old = local_by_id.get(pid_int, {}) if pid_int is not None else {}
+        if old.get('colecao_id'):
+            p['colecao_id'] = old['colecao_id']
+            p['colecao_nome'] = old.get('colecao_nome', '')
+        else:
+            cid, cnome = classificar_colecao(p)
+            p['colecao_id'] = cid
+            p['colecao_nome'] = cnome
+
+        if 'desc_comercial' in old:
+            p['desc_comercial'] = old['desc_comercial']
+        p.pop('preco_pix_fixo', None)
+        p.pop('preco_cartao_fixo', None)
+        p.pop('meu_estoque_qtd', None)
+        merged_prods.append(p)
+
+    for custom_id in sorted(local_custom_by_id):
+        if custom_id in seen_ids:
+            continue
+        clean_custom = dict(local_custom_by_id[custom_id])
+        clean_custom.pop('preco_pix_fixo', None)
+        clean_custom.pop('preco_cartao_fixo', None)
+        clean_custom.pop('meu_estoque_qtd', None)
+        merged_prods.append(clean_custom)
+        seen_ids.add(custom_id)
+
+    result = dict(raw_data)
+    result['productos'] = merged_prods
+
+    if remapped_ids:
+        for list_key in ('masPedidos', 'recienLlegados'):
+            items = result.get(list_key)
+            if not isinstance(items, list):
+                continue
+            updated = []
+            for item in items:
+                if isinstance(item, dict) and item.get('id') is not None:
+                    item_copy = dict(item)
+                    orig = int(item_copy['id'])
+                    if orig in remapped_ids:
+                        item_copy['id'] = remapped_ids[orig]
+                    updated.append(item_copy)
+                elif isinstance(item, int) and item in remapped_ids:
+                    updated.append(remapped_ids[item])
+                else:
+                    updated.append(item)
+            result[list_key] = updated
+
+    result.pop('meu_estoque_qtds', None)
+    result.pop('meu_estoque_resumo', None)
+    return result
+
 def log(msg):
     now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     line = f"[{now}] {msg}"
@@ -66,17 +301,10 @@ def main():
 
     # Carrega base local existente para preservar enriquecimentos e SKUs locais
     local_data = {}
-    local_by_id = {}
-    local_custom_skus = []
     if os.path.exists(JSON_PATH):
         try:
             with open(JSON_PATH, 'r', encoding='utf-8') as f:
                 local_data = json.load(f)
-            for p in local_data.get('productos', []):
-                pid = p.get('id')
-                local_by_id[pid] = p
-                if pid and int(pid) >= 9000:
-                    local_custom_skus.append(p)
         except Exception as e:
             log(f"Aviso ao ler JSON local: {e}")
 
@@ -88,43 +316,8 @@ def main():
         log(f"Erro ao conectar na API da Shape Total (mantendo base local intacta): {e}")
         return
 
-    # Faz Smart Merge de cada produto da API com os metadados locais
-    merged_prods = []
-    api_ids = set()
-    for p in raw_data.get('productos', []):
-        pid = p.get('id')
-        api_ids.add(pid)
-        old = local_by_id.get(pid, {})
-
-        # Preserva coleções e descrição comercial; remove qualquer preço fixo legado
-        if old.get('colecao_id'):
-            p['colecao_id'] = old['colecao_id']
-            p['colecao_nome'] = old.get('colecao_nome', '')
-        else:
-            cid, cnome = classificar_colecao(p)
-            p['colecao_id'] = cid
-            p['colecao_nome'] = cnome
-
-        if 'desc_comercial' in old:
-            p['desc_comercial'] = old['desc_comercial']
-        p.pop('preco_pix_fixo', None)
-        p.pop('preco_cartao_fixo', None)
-        p.pop('meu_estoque_qtd', None)
-
-        merged_prods.append(p)
-
-    # Re-adiciona SKUs exclusivos locais (id >= 9000) sem dados operacionais nem preços fixos legados
-    for custom_p in local_custom_skus:
-        if custom_p.get('id') not in api_ids:
-            clean_custom = dict(custom_p)
-            clean_custom.pop('preco_pix_fixo', None)
-            clean_custom.pop('preco_cartao_fixo', None)
-            clean_custom.pop('meu_estoque_qtd', None)
-            merged_prods.append(clean_custom)
-
-    raw_data['productos'] = merged_prods
-    raw_data.pop('meu_estoque_qtds', None)
-    raw_data.pop('meu_estoque_resumo', None)
+    raw_data = merge_catalog(raw_data, local_data)
+    merged_prods = raw_data['productos']
 
     write_pricing_config_js()
 
@@ -138,7 +331,7 @@ def main():
         f.write(js_content)
 
     # Baixa fotos novas (e rebaixa todas quando --refresh-fotos estiver ativo)
-    prods_with_foto = [p for p in merged_prods if p.get('foto') and int(p.get('id', 0)) < 9000]
+    prods_with_foto = [p for p in merged_prods if p.get('foto') and not is_reserved_local_id(p.get('id'))]
     def dl(p):
         dest = os.path.join(FOTOS_DIR, f"producto-{p['id']}.jpg")
         existed = os.path.exists(dest) and os.path.getsize(dest) > 100

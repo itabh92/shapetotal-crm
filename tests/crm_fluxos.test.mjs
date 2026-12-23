@@ -153,11 +153,11 @@ test('parseDateTs e calcularAlertas: datas brasileiras dd/MM/yyyy recentes nao g
 test('venda rapida: bloqueia cliente vazio ou generico e bloqueia estoque insuficiente sem saldo negativo', () => {
   const { CRM, doc, alerts, getState } = createHarness({
     confirmAnswer: false,
-    initialState: { meuEstoque: { 3378: 2 }, vendas: [], encomendas: [], pedidosTransito: [] }
+    initialState: { meuEstoque: { 2830: 2 }, vendas: [], encomendas: [], pedidosTransito: [] }
   });
 
   // 1. Cliente vazio / generico
-  CRM.openVendaRapidaModal(3378);
+  CRM.openVendaRapidaModal(2830);
   doc.getElementById('vrQty').value = '1';
   doc.getElementById('vrUnitPrice').value = '1750';
   doc.getElementById('vrCliente').value = 'Cliente';
@@ -170,23 +170,23 @@ test('venda rapida: bloqueia cliente vazio ou generico e bloqueia estoque insufi
   doc.getElementById('vrQty').value = '5';
   CRM.confirmVendaRapida();
   assert.equal(getState().vendas.length, 0);
-  assert.equal(getState().meuEstoque[3378], 2);
+  assert.equal(getState().meuEstoque[2830], 2);
 });
 
 test('venda rapida: exige confirmacao ao invadir estoque reservado e deduz apenas 1 vez', () => {
   const { CRM, doc, confirms, getState } = createHarness({
     confirmAnswer: true,
     initialState: {
-      meuEstoque: { 3378: 2 },
+      meuEstoque: { 2830: 2 },
       vendas: [],
       encomendas: [
-        { id: 'ENC-R1', status: 'pendente', cliente: 'Ana', itens: [{ produtoId: 3378, produtoNome: 'Retatrutida', qtd: 2, precoUnit: 1750, subtotal: 3500 }] }
+        { id: 'ENC-R1', status: 'pendente', cliente: 'Ana', itens: [{ produtoId: 2830, produtoNome: 'Retatrutida', qtd: 2, precoUnit: 1750, subtotal: 3500 }] }
       ],
       pedidosTransito: []
     }
   });
 
-  CRM.openVendaRapidaModal(3378);
+  CRM.openVendaRapidaModal(2830);
   doc.getElementById('vrQty').value = '1';
   doc.getElementById('vrUnitPrice').value = '1750';
   doc.getElementById('vrCliente').value = 'Carlos Concorrente';
@@ -194,7 +194,7 @@ test('venda rapida: exige confirmacao ao invadir estoque reservado e deduz apena
 
   assert.ok(confirms.some(c => c.includes('Conflito com reserva')));
   assert.equal(getState().vendas.length, 1);
-  assert.equal(getState().meuEstoque[3378], 1);
+  assert.equal(getState().meuEstoque[2830], 1);
 });
 
 test('fluxo encomenda -> fornecedor -> transito -> chegada parcial e total -> aviso -> entrega (idempotente e com rateio exato)', () => {
@@ -356,17 +356,17 @@ test('venda rapida unificada: doses 9005, frete no total, bloqueio de margem neg
 test('pronta entrega via Nova Encomenda: usa custo real, valida estoque BH e zera divergencia no razao', () => {
   const { CRM, doc, alerts, getState } = createHarness({
     confirmAnswer: true,
-    initialState: { meuEstoque: {}, custosReais: { 3395: 620 }, vendas: [], encomendas: [], pedidosTransito: [], movimentacoes: [] }
+    initialState: { meuEstoque: {}, custosReais: { 3308: 620 }, vendas: [], encomendas: [], pedidosTransito: [], movimentacoes: [] }
   });
 
   // Entrada via rotina unificada
-  doc.getElementById('addStockSelect').value = '3395';
+  doc.getElementById('addStockSelect').value = '3308';
   doc.getElementById('addStockQty').value = '1';
   CRM.confirmAddStock();
 
   // Tenta vender 2 unidades tendo apenas 1 em BH -> bloqueado
   CRM.openNovaEncomendaModal(null, 'pronta_entrega');
-  doc.getElementById('encNovoProdutoSelect').value = '3395';
+  doc.getElementById('encNovoProdutoSelect').value = '3308';
   doc.getElementById('encNovoCliente').value = 'Comprador BH';
   doc.getElementById('encNovoQtd').value = '2';
   doc.getElementById('encNovoPrecoUnit').value = '1000';
@@ -375,7 +375,7 @@ test('pronta entrega via Nova Encomenda: usa custo real, valida estoque BH e zer
   assert.ok(alerts.some(m => m.includes('Saldo físico insuficiente')));
 
   // Corrige para 1 unidade e salva pronta entrega -> usa custo real (620) e nao duplica movimento
-  doc.getElementById('encNovoProdutoSelect').value = '3395';
+  doc.getElementById('encNovoProdutoSelect').value = '3308';
   doc.getElementById('encNovoCliente').value = 'Comprador BH';
   doc.getElementById('encNovoQtd').value = '1';
   doc.getElementById('encNovoPrecoUnit').value = '1000';
@@ -383,8 +383,8 @@ test('pronta entrega via Nova Encomenda: usa custo real, valida estoque BH e zer
   const st = getState();
   assert.equal(st.vendas.length, 1);
   assert.equal(st.vendas[0].custoTotal, 620);
-  assert.equal(CRM.getSaldo(3395).divergencia, 0);
-  assert.equal((st.movimentacoes || []).filter(m => m.tipo === 'venda' && Number(m.produtoId) === 3395).length, 1);
+  assert.equal(CRM.getSaldo(3308).divergencia, 0);
+  assert.equal((st.movimentacoes || []).filter(m => m.tipo === 'venda' && Number(m.produtoId) === 3308).length, 1);
 });
 
 test('seguranca e limpeza UI: sem credenciais/estoque hardcoded/modais mortos e drawer recolhido', () => {
@@ -432,7 +432,8 @@ test('precificacao padronizada: dolar 5.95 + 30% frete (7.735), cartao 12x s/j (
     return base;
   };
 
-  // Tirzepatida TG 60mg (2848): competitivo -> REC (48%) + frete embutido >= R$ 450
+  const emagM = pricingJson.groupMargins.emagrecedores;
+  // Tirzepatida TG 60mg (2848): competitivo -> REC + frete embutido >= R$ 450
   const rawTg60 = byId(2848);
   const usdTg60 = Number(rawTg60.precio);
   assert.ok(usdTg60 > 0);
@@ -440,10 +441,10 @@ test('precificacao padronizada: dolar 5.95 + 30% frete (7.735), cartao 12x s/j (
   assert.equal(Math.round(tg60.custo * 100) / 100, Math.round(usdTg60 * pricingJson.cotacao * 1.3 * 100) / 100);
   assert.equal(tg60.groupKey, 'emagrecedores');
   assert.equal(tg60.chosenTier, 'rec');
-  assert.equal(tg60.precoMin, expectedBase(usdTg60, 35));
-  assert.equal(tg60.precoRec, expectedBase(usdTg60, 48));
-  assert.equal(tg60.precoMax, expectedBase(usdTg60, 65));
-  assert.equal(tg60.precoFinal, expected(usdTg60, 48));
+  assert.equal(tg60.precoMin, expectedBase(usdTg60, emagM.min));
+  assert.equal(tg60.precoRec, expectedBase(usdTg60, emagM.rec));
+  assert.equal(tg60.precoMax, expectedBase(usdTg60, emagM.max));
+  assert.equal(tg60.precoFinal, expected(usdTg60, emagM.rec));
   assert.equal(tg60.freteGratisIncluso, true);
   assert.equal(tg60.freteEmbutido, Number(ld.includedFeeBrl ?? 30));
   assert.equal(tg60.precoCartao, roundStep(tg60.precoFinal * 1.12012));
@@ -464,31 +465,31 @@ test('precificacao padronizada: dolar 5.95 + 30% frete (7.735), cartao 12x s/j (
   assert.ok(usdGenReta60 > 0);
   const genReta60 = CRM.computeProduct(rawGenReta60);
   const expectedTierReta60 = genReta60.custo > retaCutoff ? 'rec' : 'max';
-  const expectedPctReta60 = expectedTierReta60 === 'rec' ? 48 : 65;
+  const expectedPctReta60 = expectedTierReta60 === 'rec' ? emagM.rec : emagM.max;
   assert.equal(genReta60.chosenTier, expectedTierReta60);
   assert.equal(genReta60.precoFinal, expected(usdGenReta60, expectedPctReta60));
   assert.equal(genReta60.precoCartao, roundStep(genReta60.precoFinal * 1.12012));
   assert.ok(genReta60.liquidoCartao12x >= genReta60.precoFinal);
 
-  // Retatrutida Gen-Health 240mg Kit (3370): MAX (65%) se custo <= cutoff (1800), senão REC (48%)
-  const rawGenReta240 = byId(3370);
+  // Retatrutida Gen-Health 240mg Kit (3613): MAX se custo <= cutoff (1800), senão REC
+  const rawGenReta240 = byId(3613);
   const usdGenReta240 = Number(rawGenReta240.precio);
   assert.ok(usdGenReta240 > 0);
   const genReta240 = CRM.computeProduct(rawGenReta240);
   const expectedTier240 = genReta240.custo > retaCutoff ? 'rec' : 'max';
-  const expectedPct240 = expectedTier240 === 'rec' ? 48 : 65;
+  const expectedPct240 = expectedTier240 === 'rec' ? emagM.rec : emagM.max;
   assert.equal(genReta240.chosenTier, expectedTier240);
   assert.equal(genReta240.precoFinal, expected(usdGenReta240, expectedPct240));
   assert.equal(genReta240.precoCartao, roundStep(genReta240.precoFinal * 1.12012));
   assert.ok(genReta240.liquidoCartao12x >= genReta240.precoFinal);
 
-  // ZPHC Retatrutida 60mg (2965): MAX (65%) se custo <= cutoff, senão REC (48%)
+  // ZPHC Retatrutida 60mg (2965): MAX se custo <= cutoff, senão REC
   const rawZphcReta = byId(2965);
   const usdZphcReta = Number(rawZphcReta.precio);
   assert.ok(usdZphcReta > 0);
   const zphcReta = CRM.computeProduct(rawZphcReta);
   const expectedTierZphc = zphcReta.custo > retaCutoff ? 'rec' : 'max';
-  const expectedPctZphc = expectedTierZphc === 'rec' ? 48 : 65;
+  const expectedPctZphc = expectedTierZphc === 'rec' ? emagM.rec : emagM.max;
   assert.equal(Math.round(zphcReta.custo * 100) / 100, Math.round(usdZphcReta * pricingJson.cotacao * 1.3 * 100) / 100);
   assert.equal(zphcReta.chosenTier, expectedTierZphc);
   assert.equal(zphcReta.precoFinal, expected(usdZphcReta, expectedPctZphc));
@@ -522,7 +523,9 @@ test('precificacao padronizada: dolar 5.95 + 30% frete (7.735), cartao 12x s/j (
   }
 
   // Produto com USD <= 0.05 nao gera venda a R$ 0,00
-  const zeroUsd = CRM.computeProduct(byId(3433));
+  const rawZero = catalog.find(x => Number(x.precio) <= 0.05);
+  assert.ok(rawZero);
+  const zeroUsd = CRM.computeProduct(rawZero);
   assert.equal(zeroUsd.hasPriceIssue, true);
   assert.equal(zeroUsd.precoFinal, 0);
   assert.equal(zeroUsd.precoCartao, 0);
@@ -570,7 +573,7 @@ test('migracao automatica de estado legado (5.60 e customPrice) preserva histori
   assert.equal(snap.fretePct, 30);
   assert.equal(snap.taxaCartaoPct, 12.012);
   assert.equal(snap.activeTier, 'auto');
-  assert.equal(snap.groupMargins.emagrecedores.rec, 48);
+  assert.equal(snap.groupMargins.emagrecedores.rec, pricingJson.groupMargins.emagrecedores.rec);
 
   const saved = getState();
   assert.equal(saved.meuEstoque[2848], 3);
@@ -580,12 +583,13 @@ test('migracao automatica de estado legado (5.60 e customPrice) preserva histori
   assert.equal(saved.overrides[2848].customMargin, undefined);
 
   const tg60 = CRM.computeProduct({ id: 2848, precio: 85, categoria: 'emagrecedores' });
-  const expectedRecBase = Math.ceil((85 * pricingJson.cotacao * 1.3 * 1.48) / 10) * 10;
+  const emagRec = pricingJson.groupMargins.emagrecedores.rec;
+  const expectedRecBase = Math.ceil((85 * pricingJson.cotacao * 1.3 * (1 + emagRec / 100)) / 10) * 10;
   const ldFee = (pricingJson.localDelivery?.enabled && expectedRecBase >= Number(pricingJson.localDelivery?.freeShippingThresholdBrl ?? 450))
-    ? Number(pricingJson.localDelivery?.includedFeeBrl ?? 30)
+    ? Number(pricingJson.localDelivery?.includedFeeBrl ?? 35)
     : 0;
   assert.equal(tg60.precoRec, expectedRecBase);
-  assert.equal(tg60.precoFinal, expectedRecBase + ldFee);
+  assert.equal(tg60.precoFinal, Math.ceil((expectedRecBase + ldFee) / 10) * 10);
 });
 
 test('venda de ampola avulsa abre caixa fechada automaticamente (4x15mg e 4x60mg)', () => {
@@ -672,4 +676,33 @@ test('regressao: sorteioNatal persiste no localStorage apos saveState e sobreviv
   const savedAfter = reloaded.getState();
   assert.equal(savedAfter.sorteioNatal.participantes.length, 1);
   assert.equal(savedAfter.sorteioNatal.participantes[0].nome, 'Cliente Teste Sorteio');
+});
+
+test('regressao: customPrice >= 450 desconta freteEmbutido no lucroFinal e < 450 nao desconta', () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalogo_dados.json'), 'utf8')).productos;
+  const byId = id => catalog.find(x => Number(x.id) === Number(id));
+  const rawCheap = catalog.find(x => Number(x.precio) > 0 && (Number(x.precio) * pricingJson.cotacao * 1.3 * 1.75) < 400);
+  assert.ok(rawCheap);
+  const ldFee = Number(pricingJson.localDelivery?.includedFeeBrl ?? 35);
+  const { CRM, doc } = createHarness();
+
+  CRM.openEditModal(2848);
+  doc.getElementById('editProdPrice').value = '900';
+  CRM.saveProductModal();
+
+  CRM.openEditModal(rawCheap.id);
+  doc.getElementById('editProdPrice').value = '200';
+  CRM.saveProductModal();
+
+  const comFrete = CRM.computeProduct(byId(2848));
+  assert.equal(comFrete.precoFinal, 900);
+  assert.equal(comFrete.freteGratisIncluso, true);
+  assert.equal(comFrete.freteEmbutido, ldFee);
+  assert.equal(Math.round(comFrete.lucroFinal * 100) / 100, Math.round((900 - comFrete.custo - ldFee) * 100) / 100);
+
+  const semFrete = CRM.computeProduct(rawCheap);
+  assert.equal(semFrete.precoFinal, 200);
+  assert.equal(semFrete.freteGratisIncluso, false);
+  assert.equal(semFrete.freteEmbutido, 0);
+  assert.equal(Math.round(semFrete.lucroFinal * 100) / 100, Math.round((200 - semFrete.custo) * 100) / 100);
 });

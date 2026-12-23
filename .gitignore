@@ -4,3 +4,10 @@ sync*.log
 compras_transito_dados.json
 meu_estoque_dados.json
 backup_local_crm*.json
+.env*
+*.key
+*.pem
+*.p12
+
+backup_emergencia_*
+backup_sorteio_*
