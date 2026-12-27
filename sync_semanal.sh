@@ -1,6 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin"
 REPO="/Users/italosouza/Medicamentos/ShapeTotalCRM"
 LOG="$REPO/sync.log"
 AVISAR="/Users/italosouza/bin/avisar_italo.py"
@@ -27,6 +28,10 @@ cd "$REPO"
 git pull --rebase --autostash origin main >> "$LOG" 2>&1
 
 /usr/bin/python3 "$REPO/atualizar_site.py" >> "$LOG" 2>&1
+
+# Rodar suítes de testes (JS + Python) antes de publicar
+node --test "$REPO"/tests/*.test.mjs >> "$LOG" 2>&1
+/usr/bin/python3 -m unittest discover -s "$REPO/tests" -p "test_*.py" >> "$LOG" 2>&1
 
 if [ -n "$(git status --porcelain -- catalogo_dados.json dados_catalogo.js pricing_config.json pricing_config.js fotos/)" ]; then
   git add catalogo_dados.json dados_catalogo.js pricing_config.json pricing_config.js fotos/ >> "$LOG" 2>&1

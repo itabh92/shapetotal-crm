@@ -15,7 +15,14 @@ import urllib.request
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from pricing_engine import load_pricing_config, write_pricing_config_js, CONFIG_JSON_PATH
+import tempfile
+from pricing_engine import (
+    atomic_write_bytes,
+    atomic_write_text,
+    load_pricing_config,
+    write_pricing_config_js,
+    CONFIG_JSON_PATH,
+)
 
 BASE_DIR = '/Users/italosouza/Medicamentos/ShapeTotalCRM'
 FOTOS_DIR = os.path.join(BASE_DIR, 'fotos')
@@ -292,9 +299,7 @@ def main():
     if args.cotacao is not None and args.cotacao > 0:
         cfg = load_pricing_config()
         cfg['cotacao'] = round(float(args.cotacao), 4)
-        with open(CONFIG_JSON_PATH, 'w', encoding='utf-8') as fc:
-            json.dump(cfg, fc, ensure_ascii=False, indent=2)
-            fc.write('\n')
+        atomic_write_text(CONFIG_JSON_PATH, json.dumps(cfg, ensure_ascii=False, indent=2) + '\n')
         log(f"Cotação padrão atualizada para R$ {cfg['cotacao']:.2f} em pricing_config.json.")
 
     os.makedirs(FOTOS_DIR, exist_ok=True)
@@ -314,7 +319,7 @@ def main():
             raw_data = json.loads(resp.read().decode('utf-8'))
     except Exception as e:
         log(f"Erro ao conectar na API da Shape Total (mantendo base local intacta): {e}")
-        return
+        raise SystemExit(1)
 
     raw_data = merge_catalog(raw_data, local_data)
     merged_prods = raw_data['productos']
@@ -322,13 +327,11 @@ def main():
     write_pricing_config_js()
 
     # Salva catalogo_dados.json público (sem estoque privado ou trânsito)
-    with open(JSON_PATH, 'w', encoding='utf-8') as f:
-        json.dump(raw_data, f, ensure_ascii=False, indent=2)
+    atomic_write_text(JSON_PATH, json.dumps(raw_data, ensure_ascii=False, indent=2))
 
     # Gera dados_catalogo.js apenas com catálogo público (dados operacionais ficam no IndexedDB/localStorage)
     js_content = "window.SHAPETOTAL_RAW = " + json.dumps(raw_data, ensure_ascii=False) + ";\n"
-    with open(DADOS_JS_PATH, 'w', encoding='utf-8') as f:
-        f.write(js_content)
+    atomic_write_text(DADOS_JS_PATH, js_content)
 
     # Baixa fotos novas (e rebaixa todas quando --refresh-fotos estiver ativo)
     prods_with_foto = [p for p in merged_prods if p.get('foto') and not is_reserved_local_id(p.get('id'))]
@@ -346,8 +349,7 @@ def main():
                         with open(dest, 'rb') as old_f:
                             if hashlib.sha256(old_f.read()).digest() == hashlib.sha256(b).digest():
                                 return 'same'
-                    with open(dest, 'wb') as out:
-                        out.write(b)
+                    atomic_write_bytes(dest, b)
                     return 'updated' if existed else 'new'
         except Exception:
             return 'error'
@@ -440,7 +442,15 @@ def main():
                 draw.rectangle([0, 356, 400, 400], fill='#0f172a')
                 draw.text((24, 370), "SHAPE TOTAL · QUALIDADE GARANTIDA", fill='#38bdf8', font=f_footer)
 
-                img.save(dest, 'JPEG', quality=90)
+                fd_img, tmp_img = tempfile.mkstemp(prefix=f".card-{p['id']}.", suffix=".jpg", dir=FOTOS_DIR)
+                os.close(fd_img)
+                try:
+                    img.save(tmp_img, 'JPEG', quality=90)
+                    os.replace(tmp_img, dest)
+                except Exception:
+                    if os.path.exists(tmp_img):
+                        os.unlink(tmp_img)
+                    raise
                 fotos_geradas += 1
         except Exception as e:
             log(f"Aviso ao gerar cards para fotos ausentes: {e}")
@@ -459,8 +469,7 @@ def main():
             '</head>\n<body style="background:#0b1120; color:#94a3b8; font-family:sans-serif; text-align:center; padding-top:40px;">\n'
             '  <p>Redirecionando para o Shape Total CRM...</p>\n</body>\n</html>\n'
         )
-        with open(out_path, 'w', encoding='utf-8') as f:
-            f.write(redirect_html)
+        atomic_write_text(out_path, redirect_html)
     except Exception as e:
         log(f"Aviso ao atualizar bundle mobile: {e}")
 

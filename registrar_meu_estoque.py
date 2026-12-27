@@ -9,7 +9,9 @@ reempacota shapetotal_mobile.html e gera o catálogo em PDF de Pronta Entrega BH
 import json
 import os
 import shutil
+import tempfile
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 from PIL import Image as PILImage
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT
@@ -19,7 +21,7 @@ from reportlab.platypus import (
     Image as RLImage, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 )
 
-from pricing_engine import compute_product_pricing, load_pricing_config, write_pricing_config_js
+from pricing_engine import atomic_write_text, compute_product_pricing, load_pricing_config, write_pricing_config_js
 
 BASE_DIR = '/Users/italosouza/Medicamentos/ShapeTotalCRM'
 FOTOS_DIR = os.path.join(BASE_DIR, 'fotos')
@@ -82,6 +84,37 @@ ESTOQUE_LOCAL = [
     }
 ]
 
+def ratear_custo_pago(itens_calculados, custo_total_pago):
+    """Rateio proporcional exato em Decimal (método de Hamilton, sem resto negativo)."""
+    total_pago_cent = int((Decimal(str(custo_total_pago)) * Decimal('100')).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+    ativos = [it for it in itens_calculados if it['qtd'] > 0]
+    pesos = [Decimal(str(it['qtd'])) * Decimal(str(it['custo_brl'])) for it in ativos]
+    total_peso = sum(pesos, Decimal('0'))
+    custos_reais_seed = {}
+    if not ativos:
+        return custos_reais_seed
+
+    if total_peso > Decimal('0'):
+        exatos = [Decimal(total_pago_cent) * p / total_peso for p in pesos]
+    else:
+        exatos = [Decimal(total_pago_cent) / Decimal(len(ativos)) for _ in ativos]
+
+    bases = [int(x) for x in exatos]
+    restos = [(exatos[i] - Decimal(bases[i]), i) for i in range(len(ativos))]
+    faltante = total_pago_cent - sum(bases)
+    restos.sort(key=lambda pair: (-pair[0], pair[1]))
+    for k in range(max(0, faltante)):
+        bases[restos[k][1]] += 1
+
+    for idx_it, item in enumerate(ativos):
+        parcela_dec = (Decimal(bases[idx_it]) / Decimal('100')).quantize(Decimal('0.01'))
+        unit_dec = (parcela_dec / Decimal(item['qtd'])).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        item['custo_pago_total_brl'] = float(parcela_dec)
+        item['custo_pago_unit_brl'] = float(unit_dec)
+        custos_reais_seed[str(item['id_catalogo'])] = item['custo_pago_unit_brl']
+    return custos_reais_seed
+
+
 def main():
     print("Iniciando registro do Estoque Próprio em BH...")
     pricing_cfg = load_pricing_config()
@@ -110,24 +143,22 @@ def main():
     total_ampolas_15 = sum(item['qtd'] for item in itens_calculados if item['tipo'] == 'ampola_avulsa')
     total_frascos_120 = sum(item['qtd'] for item in itens_calculados if item['tipo'] == 'frasco_doses')
 
-    # Rateio proporcional exato do valor total pago informado (CUSTO_TOTAL_PAGO_LOTE = R$ 3.175,00)
-    total_tabela_custo = sum(item['qtd'] * item['custo_brl'] for item in itens_calculados if item['qtd'] > 0)
-    custos_reais_seed = {}
-    pago_cent_restante = int(round(CUSTO_TOTAL_PAGO_LOTE * 100))
-    ativos_pago = [it for it in itens_calculados if it['qtd'] > 0]
-    for idx_it, item in enumerate(ativos_pago):
-        peso = item['qtd'] * item['custo_brl']
-        if idx_it == len(ativos_pago) - 1:
-            parcela_cent = pago_cent_restante
-        else:
-            parcela_cent = int(round((CUSTO_TOTAL_PAGO_LOTE * 100) * (peso / total_tabela_custo))) if total_tabela_custo > 0 else 0
-            pago_cent_restante -= parcela_cent
-        item['custo_pago_total_brl'] = round(parcela_cent / 100.0, 2)
-        item['custo_pago_unit_brl'] = round((parcela_cent / 100.0) / item['qtd'], 2)
-        custos_reais_seed[str(item['id_catalogo'])] = item['custo_pago_unit_brl']
+    # Rateio proporcional exato do valor total pago informado (CUSTO_TOTAL_PAGO_LOTE = R$ 10.665,22)
+    total_tabela_custo = sum(
+        (Decimal(str(item['qtd'])) * Decimal(str(item['custo_brl'])) for item in itens_calculados if item['qtd'] > 0),
+        Decimal('0'),
+    )
+    custos_reais_seed = ratear_custo_pago(itens_calculados, CUSTO_TOTAL_PAGO_LOTE)
 
-    total_faturamento_pix = sum(item['qtd'] * item['preco_pix'] for item in itens_calculados)
-    total_faturamento_cartao = sum(item['qtd'] * item['preco_cartao'] for item in itens_calculados)
+    total_faturamento_pix = sum(
+        (Decimal(str(item['qtd'])) * Decimal(str(item['preco_pix'])) for item in itens_calculados),
+        Decimal('0'),
+    )
+    total_faturamento_cartao = sum(
+        (Decimal(str(item['qtd'])) * Decimal(str(item['preco_cartao'])) for item in itens_calculados),
+        Decimal('0'),
+    )
+    custo_pago_dec = Decimal(str(CUSTO_TOTAL_PAGO_LOTE)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
     dados_estoque = {
         'atualizado_em': datetime.now().strftime('%d/%m/%Y às %H:%M'),
@@ -139,19 +170,18 @@ def main():
             'ampolas_avulsas_15mg': total_ampolas_15,
             'frascos_doses_120mg': total_frascos_120,
             'total_itens_contabilizados': len([it for it in itens_calculados if it['qtd'] > 0]),
-            'custo_total_pago_brl': round(CUSTO_TOTAL_PAGO_LOTE, 2),
-            'custo_referencia_site_brl': round(total_tabela_custo, 2),
-            'faturamento_potencial_pix': total_faturamento_pix,
-            'faturamento_potencial_cartao': total_faturamento_cartao,
-            'lucro_potencial_pix_sobre_pago': round(total_faturamento_pix - CUSTO_TOTAL_PAGO_LOTE, 2)
+            'custo_total_pago_brl': float(custo_pago_dec),
+            'custo_referencia_site_brl': float(total_tabela_custo.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),
+            'faturamento_potencial_pix': float(total_faturamento_pix.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),
+            'faturamento_potencial_cartao': float(total_faturamento_cartao.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),
+            'lucro_potencial_pix_sobre_pago': float((total_faturamento_pix - custo_pago_dec).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
         },
         'itens': itens_calculados
     }
     
     # 1. Salva meu_estoque_dados.json no CRM
     meu_estoque_path = os.path.join(BASE_DIR, 'meu_estoque_dados.json')
-    with open(meu_estoque_path, 'w', encoding='utf-8') as f:
-        json.dump(dados_estoque, f, ensure_ascii=False, indent=2)
+    atomic_write_text(meu_estoque_path, json.dumps(dados_estoque, ensure_ascii=False, indent=2))
     print(f"meu_estoque_dados.json salvo em: {meu_estoque_path}")
 
     # 2. Limpa quaisquer chaves operacionais antigas do catálogo público
@@ -169,13 +199,11 @@ def main():
     for p in cat_data.get('productos', []):
         p.pop('meu_estoque_qtd', None)
 
-    with open(JSON_PATH, 'w', encoding='utf-8') as f:
-        json.dump(cat_data, f, ensure_ascii=False, indent=2)
+    atomic_write_text(JSON_PATH, json.dumps(cat_data, ensure_ascii=False, indent=2))
 
     # 3. Gera dados_catalogo.js público sem expor estoque físico nem compras em trânsito
     js_content = "window.SHAPETOTAL_RAW = " + json.dumps(cat_data, ensure_ascii=False) + ";\n"
-    with open(DADOS_JS_PATH, 'w', encoding='utf-8') as f:
-        f.write(js_content)
+    atomic_write_text(DADOS_JS_PATH, js_content)
 
     # 3b. Gera semente local não-versionada para importação manual no CRM quando desejado
     compras_path = os.path.join(BASE_DIR, 'compras_transito_dados.json')
@@ -184,17 +212,16 @@ def main():
         try:
             with open(compras_path, 'r', encoding='utf-8') as fc:
                 pedidos_transito = json.load(fc).get('pedidos', [])
-        except Exception:
-            pass
+        except Exception as err:
+            print(f"Aviso ao ler compras_transito_dados.json: {err}")
     seed_path = os.path.join(BASE_DIR, 'backup_local_crm_seed.json')
-    with open(seed_path, 'w', encoding='utf-8') as fs_seed:
-        json.dump({
-            'meuEstoque': qtd_map,
-            'custosReais': custos_reais_seed,
-            'pedidosTransito': pedidos_transito,
-            'estoqueAtualizadoEm': datetime.now().isoformat(),
-            'substituirTransito': True
-        }, fs_seed, ensure_ascii=False, indent=2)
+    atomic_write_text(seed_path, json.dumps({
+        'meuEstoque': qtd_map,
+        'custosReais': custos_reais_seed,
+        'pedidosTransito': pedidos_transito,
+        'estoqueAtualizadoEm': datetime.now().isoformat(),
+        'substituirTransito': True
+    }, ensure_ascii=False, indent=2))
 
     # 4. Mantém shapetotal_mobile.html como redirecionador seguro para index.html
     try:
@@ -208,8 +235,7 @@ def main():
             '</head>\n<body style="background:#0b1120; color:#94a3b8; font-family:sans-serif; text-align:center; padding-top:40px;">\n'
             '  <p>Redirecionando para o Shape Total CRM...</p>\n</body>\n</html>\n'
         )
-        with open(out_path, 'w', encoding='utf-8') as f:
-            f.write(redirect_html)
+        atomic_write_text(out_path, redirect_html)
         print("shapetotal_mobile.html redirecionador sincronizado!")
     except Exception as e:
         print(f"Aviso bundle: {e}")
@@ -237,8 +263,10 @@ def main():
         'PriceParcPE', fontName='Helvetica', fontSize=7.5, leading=9.5, textColor=colors.HexColor('#64748b'), alignment=TA_RIGHT
     )
 
+    fd_pdf, tmp_pdf = tempfile.mkstemp(prefix=".pronta_entrega.", suffix=".pdf", dir=BASE_DIR)
+    os.close(fd_pdf)
     doc = SimpleDocTemplate(
-        pdf_out, pagesize=A4, leftMargin=26, rightMargin=26, topMargin=26, bottomMargin=26
+        tmp_pdf, pagesize=A4, leftMargin=26, rightMargin=26, topMargin=26, bottomMargin=26
     )
 
     story = []
@@ -264,7 +292,7 @@ def main():
 
     # Aviso de Retirada e Entrega
     notice_data = [[
-        Paragraph("<b>Envio Expresso para BH e Região:</b> Produtos disponíveis para entrega no mesmo dia via motoboy ou retirada segura. Pagamento à vista no PIX com super desconto ou no Cartão de Crédito em até 12x sem juros para Tirzepatidas e Retatrutida.", ParagraphStyle('N1', fontName='Helvetica', fontSize=8.5, leading=12, textColor=colors.HexColor('#1e293b')))
+        Paragraph("<b>Envio Expresso para BH e Região:</b> Produtos disponíveis para entrega no mesmo dia via motoboy. Pagamento à vista no PIX com super desconto ou no Cartão de Crédito em até 12x sem juros para Tirzepatidas e Retatrutida.", ParagraphStyle('N1', fontName='Helvetica', fontSize=8.5, leading=12, textColor=colors.HexColor('#1e293b')))
     ]]
     t_notice = Table(notice_data, colWidths=[543])
     t_notice.setStyle(TableStyle([
@@ -301,8 +329,8 @@ def main():
                     w, h = im.size
                     ratio = min(85 / w, 85 / h)
                     img_el = RLImage(img_path, width=w * ratio, height=h * ratio)
-            except Exception:
-                pass
+            except Exception as img_err:
+                print(f"Aviso ao abrir imagem {img_path}: {img_err}")
         if not img_el:
             img_el = Paragraph("<font size='8' color='#94a3b8'>[Foto Oficial<br/>Shape Total]</font>", ParagraphStyle('NoImg', alignment=TA_CENTER))
 
@@ -341,7 +369,13 @@ def main():
         story.append(t_prod)
         story.append(Spacer(1, 4))
 
-    doc.build(story)
+    try:
+        doc.build(story)
+        os.replace(tmp_pdf, pdf_out)
+    except Exception:
+        if os.path.exists(tmp_pdf):
+            os.unlink(tmp_pdf)
+        raise
     print(f"PDF de Pronta Entrega gerado em: {pdf_out}")
 
     # Copia para Downloads e Desktop

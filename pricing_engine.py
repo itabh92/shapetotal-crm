@@ -12,6 +12,7 @@ Motor centralizado de precificação da Shape Total CRM.
 
 import json
 import os
+import tempfile
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -43,6 +44,28 @@ def load_pricing_config():
         return json.load(f)
 
 
+def atomic_write_bytes(path, data):
+    """Escrita atômica com mkstemp + fsync + os.replace."""
+    target_dir = os.path.dirname(os.path.abspath(path))
+    os.makedirs(target_dir, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=f".{os.path.basename(path)}.", suffix=".tmp", dir=target_dir)
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
+    return path
+
+
+def atomic_write_text(path, content, encoding='utf-8'):
+    return atomic_write_bytes(path, content.encode(encoding))
+
+
 def write_pricing_config_js(cfg=None):
     if cfg is None:
         cfg = load_pricing_config()
@@ -53,29 +76,34 @@ def write_pricing_config_js(cfg=None):
         + json.dumps(cfg, ensure_ascii=False, indent=2)
         + ";\n"
     )
-    with open(CONFIG_JS_PATH, 'w', encoding='utf-8') as f:
-        f.write(js_body)
+    atomic_write_text(CONFIG_JS_PATH, js_body)
     return CONFIG_JS_PATH
 
 
+def _num_out(dec_val):
+    """Devolve int se exato ou float arredondado em 2 casas para compatibilidade JSON."""
+    q = _q2(dec_val)
+    return int(q) if q == q.to_integral_value() else float(q)
+
+
 def round_retail_brl(val, cfg=None):
-    """Arredondamento comercial monotonicamente crescente sem centavos quebrados."""
+    """Arredondamento comercial monotonicamente crescente sem truncar passo fracionário."""
     n = _d(val)
     if n <= Decimal('0') or not n.is_finite():
         return 0
     if cfg is None:
         cfg = load_pricing_config()
     rounding = cfg.get('rounding', {})
-    b50 = Decimal(int(rounding.get('below50Step', 1) or 1))
-    m50 = Decimal(int(rounding.get('from50To299Step', 5) or 5))
-    m300 = Decimal(int(rounding.get('from300Step', 10) or 10))
+    b50 = _d(rounding.get('below50Step', 1) or 1, '1')
+    m50 = _d(rounding.get('from50To299Step', 5) or 5, '5')
+    m300 = _d(rounding.get('from300Step', 10) or 10, '10')
     if n < Decimal('50'):
-        step = b50
+        step = b50 if b50 > Decimal('0') else Decimal('1')
     elif n < Decimal('300'):
-        step = m50
+        step = m50 if m50 > Decimal('0') else Decimal('5')
     else:
-        step = m300
-    return int((n / step).to_integral_value(rounding=ROUND_CEILING) * step)
+        step = m300 if m300 > Decimal('0') else Decimal('10')
+    return _num_out((n / step).to_integral_value(rounding=ROUND_CEILING) * step)
 
 
 def map_category_to_group_key(product_or_cat):
@@ -233,21 +261,21 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
     local_delivery = cfg.get('localDelivery') or {}
     ld_enabled = bool(local_delivery.get('enabled', False))
     ld_threshold = _d(local_delivery.get('freeShippingThresholdBrl', 450))
-    ld_fee = int(local_delivery.get('includedFeeBrl', 35))
-    if ld_enabled and Decimal(preco_pix_base) >= ld_threshold:
-        frete_embutido = ld_fee
+    ld_fee_dec = _d(local_delivery.get('includedFeeBrl', 35), '35')
+    if ld_enabled and _d(preco_pix_base) >= ld_threshold:
+        frete_embutido = _num_out(ld_fee_dec)
         frete_gratis_incluso = True
-        preco_pix = round_retail_brl(Decimal(preco_pix_base) + Decimal(frete_embutido), cfg)
+        preco_pix = round_retail_brl(_d(preco_pix_base) + ld_fee_dec, cfg)
     else:
         frete_embutido = 0
         frete_gratis_incluso = False
         preco_pix = preco_pix_base
 
     mult_cartao = Decimal('1') + cartao_pct / _CEM
-    preco_cartao = round_retail_brl(Decimal(preco_pix) * mult_cartao, cfg)
-    liquido_12x = float(_q2(Decimal(preco_cartao) / mult_cartao)) if preco_cartao > 0 else 0.0
-    parcela_12x = float(_q2(Decimal(preco_cartao) / Decimal('12'))) if preco_cartao > 0 else 0.0
-    lucro_pix = float(_q2(Decimal(preco_pix) - custo - Decimal(frete_embutido)))
+    preco_cartao = round_retail_brl(_d(preco_pix) * mult_cartao, cfg)
+    liquido_12x = float(_q2(_d(preco_cartao) / mult_cartao)) if preco_cartao > 0 else 0.0
+    parcela_12x = float(_q2(_d(preco_cartao) / Decimal('12'))) if preco_cartao > 0 else 0.0
+    lucro_pix = float(_q2(_d(preco_pix) - custo - _d(frete_embutido)))
 
     return {
         'usd': float(usd),
@@ -284,14 +312,16 @@ def compute_dose_table(product, tier='auto', cfg=None):
         return None
     pricing = compute_product_pricing(product, tier=tier, cfg=cfg)
     total_mg = _d(vial_cfg.get('totalMg', 120) or 120)
-    dose_step = Decimal(int(cfg.get('rounding', {}).get('doseStep', 5) or 5))
-    base_per_mg = Decimal(pricing['preco_pix']) / total_mg if pricing['preco_pix'] > 0 else Decimal('0')
+    dose_step = _d(cfg.get('rounding', {}).get('doseStep', 5) or 5, '5')
+    if dose_step <= Decimal('0'):
+        dose_step = Decimal('5')
+    base_per_mg = _d(pricing['preco_pix']) / total_mg if pricing['preco_pix'] > 0 else Decimal('0')
     doses_out = []
     for d in vial_cfg.get('doses', []):
         mg_d = _d(d['mg'])
         fator = _d(d['fatorFracionamento'])
         raw = base_per_mg * mg_d * fator
-        preco = int((raw / dose_step).to_integral_value(rounding=ROUND_CEILING) * dose_step) if raw > Decimal('0') else 0
+        preco = _num_out((raw / dose_step).to_integral_value(rounding=ROUND_CEILING) * dose_step) if raw > Decimal('0') else 0
         doses_out.append({
             'mg': float(mg_d),
             'label': d['label'],

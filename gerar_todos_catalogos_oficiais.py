@@ -21,7 +21,8 @@ from reportlab.platypus import (
     Image as RLImage, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 )
 
-from pricing_engine import compute_product_pricing, load_pricing_config
+import tempfile
+from pricing_engine import atomic_write_text, compute_product_pricing, load_pricing_config
 
 BASE_DIR = '/Users/italosouza/Medicamentos/ShapeTotalCRM'
 FOTOS_DIR = os.path.join(BASE_DIR, 'fotos')
@@ -336,8 +337,10 @@ def generate_pdf_for_collection(col_id, prods, cfg):
         alignment=TA_RIGHT
     )
 
+    fd_pdf, tmp_pdf = tempfile.mkstemp(prefix=f".{cfg['pdf_filename']}.", suffix=".tmp.pdf", dir=BASE_DIR)
+    os.close(fd_pdf)
     doc = SimpleDocTemplate(
-        pdf_path,
+        tmp_pdf,
         pagesize=A4,
         leftMargin=26,
         rightMargin=26,
@@ -496,7 +499,13 @@ def generate_pdf_for_collection(col_id, prods, cfg):
             
         story.append(Spacer(1, 8))
         
-    doc.build(story)
+    try:
+        doc.build(story)
+        os.replace(tmp_pdf, pdf_path)
+    except Exception:
+        if os.path.exists(tmp_pdf):
+            os.unlink(tmp_pdf)
+        raise
     print(f"Sucesso: {pdf_path}")
     return pdf_path
 
@@ -526,12 +535,10 @@ def main():
     assert total_classificados == len(prods), f"Erro de partição: {total_classificados} != {len(prods)}"
     
     # Atualiza JSON e JS do site
-    with open(JSON_PATH, 'w', encoding='utf-8') as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    atomic_write_text(JSON_PATH, json.dumps(data, ensure_ascii=False, indent=2))
         
     js_content = "window.SHAPETOTAL_RAW = " + json.dumps(data, ensure_ascii=False) + ";\n"
-    with open(DADOS_JS_PATH, 'w', encoding='utf-8') as f:
-        f.write(js_content)
+    atomic_write_text(DADOS_JS_PATH, js_content)
         
     # Mantém shapetotal_mobile.html como redirecionador seguro para index.html
     try:
@@ -545,8 +552,7 @@ def main():
             '</head>\n<body style="background:#0b1120; color:#94a3b8; font-family:sans-serif; text-align:center; padding-top:40px;">\n'
             '  <p>Redirecionando para o Shape Total CRM...</p>\n</body>\n</html>\n'
         )
-        with open(out_path, 'w', encoding='utf-8') as f:
-            f.write(redirect_html)
+        atomic_write_text(out_path, redirect_html)
         print("shapetotal_mobile.html redirecionador sincronizado!")
     except Exception as e:
         print(f"Aviso ao gerar mobile bundle: {e}")
