@@ -21,6 +21,14 @@ CONFIG_JS_PATH = os.path.join(BASE_DIR, 'pricing_config.js')
 
 _Q2 = Decimal('0.01')
 _CEM = Decimal('100')
+_EXPLICIT_SUPORTE_CATS = frozenset({
+    'potencia', 'potencia sexual', 'suporte', 'diluente',
+    'acessorios', 'accesorios', 'vitaminas', 'suplementos',
+})
+_PEPTIDEO_CAT_ALIASES = frozenset({
+    'peptideo', 'peptideos', 'peptídeo', 'peptídeos', 'peptide', 'peptides',
+})
+_WRONG_PRICE_KEYS = ('precoUsd', 'costUsd', 'preco_usd', 'priceUsd', 'price_usd', 'price')
 
 
 def _d(val, default='0'):
@@ -133,8 +141,9 @@ def map_category_to_group_key(product_or_cat):
     if cat == 'anabolizante':
         return 'anabolizante'
 
-    if cat == 'peptideo' or (not cat and any(k in txt for k in (
-        'igf1', 'igf-1', 'pt-141', 'pt 141', 'bpc-157', 'tb-500', 'cjc', 'ipamorelin', 'epithalon', 'mots-c'
+    if cat in _PEPTIDEO_CAT_ALIASES or (not cat and any(k in txt for k in (
+        'igf1', 'igf-1', 'pt-141', 'pt 141', 'bpc-157', 'tb-500', 'cjc', 'ipamorelin', 'epithalon', 'mots-c',
+        'ghk-cu', 'ghk cu', 'ghkcu', 'copper peptide',
     ))):
         return 'peptideo'
 
@@ -150,6 +159,14 @@ def map_category_to_group_key(product_or_cat):
         return 'saude_mental'
 
     return 'potencia_suporte'
+
+
+def is_fallback_category(product_or_cat):
+    """Indica se o produto/categoria caiu em potencia_suporte sem mapeamento explícito."""
+    if map_category_to_group_key(product_or_cat) != 'potencia_suporte':
+        return False
+    cat = (product_or_cat.get('categoria') if isinstance(product_or_cat, dict) else product_or_cat) or ''
+    return str(cat).lower().strip() not in _EXPLICIT_SUPORTE_CATS
 
 
 def resolve_strategic_tier(product, custo, gkey=None, cfg=None):
@@ -212,22 +229,31 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
     custo = _q2(usd * mult_custo)
 
     gkey = map_category_to_group_key(product)
+    fallback_cat = is_fallback_category(product)
     gm = cfg['groupMargins'].get(gkey, cfg['groupMargins']['potencia_suporte'])
     min_pct = _d(gm['min'])
     rec_pct = _d(gm['rec'])
     max_pct = _d(gm['max'])
 
     if usd <= min_valid_usd:
+        tier_reason = 'USD pendente'
+        if isinstance(product, dict) and 'precio' not in product:
+            wrong = [k for k in _WRONG_PRICE_KEYS if k in product]
+            if wrong:
+                tier_reason = f"Chave inválida ({', '.join(wrong)}); use 'precio'"
+            else:
+                tier_reason = "Chave 'precio' ausente"
         return {
             'usd': float(usd),
             'mult_custo': float(mult_custo),
             'custo': float(custo),
             'group_key': gkey,
+            'is_fallback_category': fallback_cat,
             'min_pct': float(min_pct),
             'rec_pct': float(rec_pct),
             'max_pct': float(max_pct),
             'effective_tier': 'rec',
-            'tier_reason': 'USD pendente',
+            'tier_reason': tier_reason,
             'preco_min': 0,
             'preco_rec': 0,
             'preco_max': 0,
@@ -282,6 +308,7 @@ def compute_product_pricing(product, tier='auto', cotacao=None, frete_pct=None, 
         'mult_custo': float(mult_custo),
         'custo': float(custo),
         'group_key': gkey,
+        'is_fallback_category': fallback_cat,
         'min_pct': float(min_pct),
         'rec_pct': float(rec_pct),
         'max_pct': float(max_pct),

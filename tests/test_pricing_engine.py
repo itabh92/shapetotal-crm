@@ -86,6 +86,30 @@ class TestPricingEngineDecimal(unittest.TestCase):
         self.assertFalse(res_d["frete_gratis_incluso"])
         self.assertEqual(res_d["lucro_pix"], round(res_d["preco_pix"] - 67.77, 2))
 
+    def test_alias_plural_peptideos_e_fallback_category_e_chave_errada(self):
+        cfg = {**self.cfg, "groupMargins": {**self.cfg["groupMargins"], "peptideo": {"min": 35, "rec": 52, "max": 70}}}
+        # Regressão: plural 'peptideos' antes caía em potencia_suporte
+        self.assertEqual(pe.map_category_to_group_key("peptideos"), "peptideo")
+        self.assertEqual(pe.map_category_to_group_key({"nombre": "GHK-Cu 50mg", "categoria": ""}), "peptideo")
+        self.assertFalse(pe.is_fallback_category({"categoria": "peptideos"}))
+        self.assertFalse(pe.is_fallback_category({"categoria": "potencia sexual"}))
+        self.assertTrue(pe.is_fallback_category({"categoria": "perfume"}))
+
+        res_pep = pe.compute_product_pricing({"id": 4, "nombre": "GHK-Cu 50mg", "categoria": "peptideos", "precio": 35}, cfg=cfg)
+        self.assertEqual(res_pep["group_key"], "peptideo")
+        self.assertFalse(res_pep["is_fallback_category"])
+
+        # Chave errada 'precoUsd' deve sinalizar claramente no tier_reason
+        res_wrong = pe.compute_product_pricing({"id": 5, "nombre": "GHK-Cu", "categoria": "peptideo", "precoUsd": 35}, cfg=cfg)
+        self.assertTrue(res_wrong["has_price_issue"])
+        self.assertIn("precoUsd", res_wrong["tier_reason"])
+        self.assertIn("precio", res_wrong["tier_reason"])
+
+        res_missing = pe.compute_product_pricing({"id": 6, "nombre": "Sem nada", "categoria": "perfume"}, cfg=cfg)
+        self.assertTrue(res_missing["has_price_issue"])
+        self.assertTrue(res_missing["is_fallback_category"])
+        self.assertIn("ausente", res_missing["tier_reason"])
+
 
 if __name__ == "__main__":
     unittest.main()
