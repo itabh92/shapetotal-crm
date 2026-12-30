@@ -87,13 +87,22 @@ class TestPricingEngineDecimal(unittest.TestCase):
         self.assertEqual(res_d["lucro_pix"], round(res_d["preco_pix"] - 67.77, 2))
 
     def test_alias_plural_peptideos_e_fallback_category_e_chave_errada(self):
-        cfg = {**self.cfg, "groupMargins": {**self.cfg["groupMargins"], "peptideo": {"min": 35, "rec": 52, "max": 70}}}
+        cfg = {
+            **self.cfg,
+            "groupMargins": {
+                **self.cfg["groupMargins"],
+                "peptideo": {"min": 35, "rec": 52, "max": 70},
+                "estetico": {"min": 38, "rec": 55, "max": 75},
+            },
+        }
         # Regressão: plural 'peptideos' antes caía em potencia_suporte
         self.assertEqual(pe.map_category_to_group_key("peptideos"), "peptideo")
         self.assertEqual(pe.map_category_to_group_key({"nombre": "GHK-Cu 50mg", "categoria": ""}), "peptideo")
+        self.assertEqual(pe.map_category_to_group_key("perfume"), "estetico")
         self.assertFalse(pe.is_fallback_category({"categoria": "peptideos"}))
         self.assertFalse(pe.is_fallback_category({"categoria": "potencia sexual"}))
-        self.assertTrue(pe.is_fallback_category({"categoria": "perfume"}))
+        self.assertFalse(pe.is_fallback_category({"categoria": "perfume"}))
+        self.assertTrue(pe.is_fallback_category({"categoria": "categoria_inexistente"}))
 
         res_pep = pe.compute_product_pricing({"id": 4, "nombre": "GHK-Cu 50mg", "categoria": "peptideos", "precio": 35}, cfg=cfg)
         self.assertEqual(res_pep["group_key"], "peptideo")
@@ -105,7 +114,7 @@ class TestPricingEngineDecimal(unittest.TestCase):
         self.assertIn("precoUsd", res_wrong["tier_reason"])
         self.assertIn("precio", res_wrong["tier_reason"])
 
-        res_missing = pe.compute_product_pricing({"id": 6, "nombre": "Sem nada", "categoria": "perfume"}, cfg=cfg)
+        res_missing = pe.compute_product_pricing({"id": 6, "nombre": "Sem nada", "categoria": "categoria_inexistente"}, cfg=cfg)
         self.assertTrue(res_missing["has_price_issue"])
         self.assertTrue(res_missing["is_fallback_category"])
         self.assertIn("ausente", res_missing["tier_reason"])

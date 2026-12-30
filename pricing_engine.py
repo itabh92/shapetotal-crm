@@ -150,7 +150,7 @@ def map_category_to_group_key(product_or_cat):
     if cat in ('sarms', 'post ciclo', 'hcg'):
         return 'sarms_post'
 
-    if cat in ('estetico', 'botox', 'cosmetico', 'anti acne', 'capilar', 'mascara de cabello'):
+    if cat in ('estetico', 'botox', 'cosmetico', 'anti acne', 'capilar', 'mascara de cabello', 'perfume', 'perfumes'):
         return 'estetico'
 
     if cat in ('saude mental', 'cbd', 'parar de fumar') or 'cannabidiol' in txt or any(k in txt for k in (

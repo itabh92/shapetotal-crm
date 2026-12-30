@@ -1153,12 +1153,12 @@
 
     if (c === 'anabolizante') return 'anabolizante';
 
-    if (c === 'peptideo' || (!c && txt && ['igf1', 'igf-1', 'pt-141', 'pt 141', 'bpc-157', 'tb-500', 'cjc', 'ipamorelin', 'epithalon', 'mots-c'].some(k => txt.includes(k)))) {
+    if (['peptideo', 'peptideos', 'peptídeo', 'peptídeos', 'peptide', 'peptides'].includes(c) || (!c && txt && ['igf1', 'igf-1', 'pt-141', 'pt 141', 'bpc-157', 'tb-500', 'cjc', 'ipamorelin', 'epithalon', 'mots-c', 'ghk-cu', 'ghk cu', 'ghkcu', 'copper peptide'].some(k => txt.includes(k)))) {
       return 'peptideo';
     }
 
     if (c === 'sarms' || c === 'post ciclo' || c === 'hcg') return 'sarms_post';
-    if (c === 'estetico' || c === 'botox' || c === 'cosmetico' || c === 'anti acne' || c === 'capilar' || c === 'mascara de cabello') return 'estetico';
+    if (c === 'estetico' || c === 'botox' || c === 'cosmetico' || c === 'anti acne' || c === 'capilar' || c === 'mascara de cabello' || c === 'perfume' || c === 'perfumes') return 'estetico';
 
     if (c === 'saude mental' || c === 'cbd' || c === 'parar de fumar' || txt.includes('cannabidiol') || ['semax', 'selank', 'modafinil', 'lisdexanfetamina'].some(k => txt.includes(k))) {
       return 'saude_mental';

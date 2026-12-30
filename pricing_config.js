@@ -5,7 +5,7 @@ window.SHAPETOTAL_PRICING_CONFIG = {
   "updatedAt": "2026-12-13",
   "currencyNote": "Politica 2027 auditada: Dolar Protegido R$ 6,00 (banda R$ 5,45-6,20) x 1,30 freteiro. Itens >= R$ 450 embutem +R$ 35 (logistica real BH). Abaixo de R$ 450: R$ 25 BH / R$ 35 RMBH. Acima de R$ 55 no app: cliente paga diferenca. Cartao 12x usa +12.012% garantindo liquido >= PIX.",
   "cotacao": 6.0,
-  "cotacaoApiLive": 5.83,
+  "cotacaoApiLive": 5.76,
   "fretePct": 30,
   "taxaCartaoPct": 12.012,
   "fxProtection": {
